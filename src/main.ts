@@ -14,8 +14,8 @@ async function bootstrap() {
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
   
   const config = new DocumentBuilder()
-  .setTitle('Dugaja API')
-  .setDescription('Dugaja API 문서')
+  .setTitle('Dogaja API')
+  .setDescription('Dogaja API 문서')
   .setVersion('1.0')
   .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
   .build();
