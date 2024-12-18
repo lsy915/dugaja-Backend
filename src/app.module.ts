@@ -3,6 +3,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { getTypeOrmModule } from './common/database/TypeOrmModule';
+import { LoggerModule } from './common/logger.module';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { getTypeOrmModule } from './common/database/TypeOrmModule';
     }),
     getTypeOrmModule(),
     // 모듈추가
-    
+    LoggerModule,
   ],
   controllers: [AppController],
   providers: [AppService],
