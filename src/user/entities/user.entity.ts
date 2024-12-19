@@ -6,15 +6,15 @@ export class User extends BaseTimeEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar' })
+  @Column()
   name: string;
 
-  @Column({ type: 'varchar', unique: true })
+  @Column()
   email: string;
 
-  @Column({ type: 'varchar' })
+  @Column()
   password: string;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ default: false })
   admin: boolean;
 }
