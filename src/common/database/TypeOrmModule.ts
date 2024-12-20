@@ -14,7 +14,7 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [path.join(__dirname, '../**/*.entity.{js,ts}'), User],
+      entities: [User],
       logging: true,
       synchronize: true,
     }),
