@@ -1,6 +1,5 @@
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { User } from '@root/user/entities/user.entity';
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import * as path from 'path';
 
 export function getTypeOrmModule() {
@@ -14,9 +13,9 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [path.join(__dirname, '../**/*.entity.{js,ts}'), User],
+      entities: [path.join(__dirname, '..', '**/*.entity.{js,ts}'),],
       logging: true,
       synchronize: true,
-    }),
-  });
+    })
+  })
 }
