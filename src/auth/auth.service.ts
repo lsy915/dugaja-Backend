@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
@@ -37,8 +41,26 @@ export class AuthService {
     // 사용자 검증
     const user = await this.validateUser(email, password);
 
-    // JWT 토큰 생성
-    const payload = { id: user.id, email: user.email, name: user.name };
+    // JWT 페이로드 생성
+    const payload = { id: user.id, email: user.email, admin: user.admin };
+    const accessToken = this.jwtService.sign(payload);
+
+    return { accessToken };
+  }
+
+  async loginAdmin(loginDto: LoginDto): Promise<{ accessToken: string }> {
+    const { email, password } = loginDto;
+
+    // 사용자 검증
+    const user = await this.validateUser(email, password);
+
+    // 관리자 여부 확인
+    if (!user.admin) {
+      throw new ForbiddenException('관리자 권한이 없습니다.');
+    }
+
+    // JWT 페이로드 생성
+    const payload = { id: user.id, email: user.email, admin: user.admin };
     const accessToken = this.jwtService.sign(payload);
 
     return { accessToken };
