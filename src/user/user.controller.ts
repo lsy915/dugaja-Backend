@@ -57,12 +57,12 @@ export class UserController {
 
   @ApiOperation({
     summary: '유저 이름 수정',
-    description: '로그인한 유저저의 이름을 수정합니다.',
+    description: '로그인한 유저의 이름을 수정합니다.',
   })
   @ApiBearerAuth()
   @ApiBody({ type: UpdateUserDto })
   @ApiResponse({ status: 200, description: '이름 수정 성공' })
-  @ApiResponse({ status: 404, description: '유저저를 찾을 수 없음' })
+  @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
   @UseGuards(JwtAuthGuard)
   @Put('name')
   async updateUser(
