@@ -19,6 +19,19 @@ export class UserService {
     private readonly userRepository: Repository<User>,
   ) {}
 
+  async getUserName(userId: string): Promise<{ name: string; email: string }> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['name', 'email'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('사용자를 찾을 수 없습니다.');
+    }
+
+    return { name: user.name, email: user.email };
+  }
+
   async create(createUserDto: CreateUserDto): Promise<User> {
     const { email, name, password, confirmPassword } = createUserDto;
 

@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Put, Delete, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Put,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -18,6 +26,19 @@ import { User as UserDecorator } from '../auth/decorator/auth.decorator';
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
+
+  @ApiOperation({
+    summary: '내 정보 확인',
+    description: 'JWT 인증된 유저의 이름과 이메일일을 반환합니다.',
+  })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 200, description: '유저 이름과 이메일일 반환 성공' })
+  @ApiResponse({ status: 401, description: 'JWT 인증 실패' })
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getUserInfo(@UserDecorator('id') userId: string) {
+    return this.userService.getUserName(userId);
+  }
 
   @ApiOperation({
     summary: '회원가입',
@@ -43,7 +64,7 @@ export class UserController {
   @ApiResponse({ status: 200, description: '이름 수정 성공' })
   @ApiResponse({ status: 404, description: '유저저를 찾을 수 없음' })
   @UseGuards(JwtAuthGuard)
-  @Put()
+  @Put('name')
   async updateUser(
     @UserDecorator('id') userId: string,
     @Body() updateUserDto: UpdateUserDto,

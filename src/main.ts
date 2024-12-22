@@ -15,14 +15,14 @@ async function bootstrap() {
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
   app.useLogger(app.get(CustomLoggerService));
-  
+
   const config = new DocumentBuilder()
-  .setTitle('Dogaja API')
-  .setDescription('Dogaja API 문서')
-  .setVersion('1.0')
-  .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
-  .build();
-  
+    .setTitle('Dogaja API')
+    .setDescription('Dogaja API 문서')
+    .setVersion('1.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
+    .build();
+
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 

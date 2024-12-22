@@ -2,11 +2,18 @@ import {
   Injectable,
   UnauthorizedException,
   ForbiddenException,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import * as bcrypt from 'bcrypt';
+import * as nodemailer from 'nodemailer';
+import * as dotenv from 'dotenv';
+
+dotenv.config();
 
 @Injectable()
 export class AuthService {
@@ -16,15 +23,12 @@ export class AuthService {
   ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
-    // 이메일로 유저 찾기
     const user = await this.userService.findByEmail(email);
     if (!user) {
       throw new UnauthorizedException(
         '이메일 또는 비밀번호가 올바르지 않습니다.',
       );
     }
-
-    // 비밀번호 확인
     const isPasswordMatching = await bcrypt.compare(password, user.password);
     if (!isPasswordMatching) {
       throw new UnauthorizedException(
@@ -37,32 +41,126 @@ export class AuthService {
 
   async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
     const { email, password } = loginDto;
-
-    // 사용자 검증
     const user = await this.validateUser(email, password);
-
-    // JWT 페이로드 생성
     const payload = { id: user.id, email: user.email, admin: user.admin };
     const accessToken = this.jwtService.sign(payload);
-
     return { accessToken };
   }
 
   async loginAdmin(loginDto: LoginDto): Promise<{ accessToken: string }> {
     const { email, password } = loginDto;
-
-    // 사용자 검증
     const user = await this.validateUser(email, password);
 
-    // 관리자 여부 확인
     if (!user.admin) {
       throw new ForbiddenException('관리자 권한이 없습니다.');
     }
 
-    // JWT 페이로드 생성
     const payload = { id: user.id, email: user.email, admin: user.admin };
     const accessToken = this.jwtService.sign(payload);
-
     return { accessToken };
+  }
+
+  private async sendEmail(email: string, token: string): Promise<void> {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT, 10),
+      secure: false,
+      auth: {
+        user: process.env.NAVER_EMAIL,
+        pass: process.env.NAVER_PASSWORD,
+      },
+    });
+
+    const resetLink = `${process.env.RESET_PASSWORD_URL}/${token}`;
+    const mailOptions = {
+      from: `"Do가자" <${process.env.NAVER_EMAIL}>`,
+      to: email,
+      subject: '비밀번호 재설정 요청',
+      text: `비밀번호를 재설정하려면 다음 링크를 클릭하세요: ${resetLink}`,
+      html: `<p>비밀번호를 재설정하려면 다음 링크를 클릭하세요: <a href="${resetLink}">여기</a></p>`,
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`비밀번호 재설정 링크가 ${email}로 전송되었습니다.`);
+  }
+
+  //비밀번호 재설정 요청
+  async sendResetLink(email: string): Promise<string> {
+    const user = await this.userService.findByEmail(email);
+    if (!user) {
+      throw new NotFoundException('이메일을 찾을 수 없습니다.');
+    }
+
+    const resetToken = this.generateResetToken(email);
+    await this.sendEmail(email, resetToken);
+
+    return '비밀번호 재설정 링크가 이메일로 전송되었습니다.';
+  }
+
+  private validateNewPassword(
+    newPassword: string,
+    confirmPassword: string,
+  ): void {
+    if (newPassword !== confirmPassword) {
+      throw new BadRequestException(
+        '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
+      );
+    }
+  }
+
+  //비밀번호 재설정
+  async resetPassword(
+    token: string,
+    resetPasswordDto: ResetPasswordDto,
+  ): Promise<string> {
+    const { newPassword, confirmPassword } = resetPasswordDto;
+
+    this.validateNewPassword(newPassword, confirmPassword);
+
+    const user = await this.validateResetToken(token);
+    if (!user) {
+      throw new BadRequestException('유효하지 않은 토큰입니다.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.userService.updateUser(user.id, { password: hashedPassword });
+
+    return '비밀번호가 성공적으로 변경되었습니다.';
+  }
+
+  async updatePassword(
+    userId: string,
+    email: string,
+    name: string,
+    resetPasswordDto: ResetPasswordDto,
+  ): Promise<string> {
+    const { newPassword, confirmPassword } = resetPasswordDto;
+
+    this.validateNewPassword(newPassword, confirmPassword);
+
+    const user = await this.userService.findByEmail(email);
+    if (!user || user.name !== name || user.id !== userId) {
+      throw new NotFoundException('사용자 정보를 찾을 수 없습니다.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.userService.updateUser(user.id, { password: hashedPassword });
+
+    return '비밀번호가 성공적으로 변경되었습니다.';
+  }
+
+  private generateResetToken(email: string): string {
+    const payload = { email };
+    return this.jwtService.sign(payload, { expiresIn: '1h ' });
+  }
+
+  //토큰 검증
+  private async validateResetToken(token: string): Promise<any> {
+    try {
+      const payload = this.jwtService.verify(token);
+      return payload;
+    } catch (error) {
+      throw new BadRequestException('유효하지 않은 토큰입니다.');
+    }
   }
 }
