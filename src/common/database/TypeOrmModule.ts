@@ -2,6 +2,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { User } from '@root/user/entities/user.entity';
 import * as path from 'path';
+import { Bookmark } from '@root/bookmark/entity/bookmark.entity';
+import { Post } from '@root/post/entity/post.entity';
+import { PostIMG } from '@root/post/entity/postImg.entity';
+import { Comment } from '@root/comment/entity/comment.entity';
 
 export function getTypeOrmModule() {
   return TypeOrmModule.forRootAsync({
@@ -14,7 +18,7 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [User],
+      entities: [User, Bookmark, Post, PostIMG, Comment],
       logging: true,
       synchronize: true,
     }),

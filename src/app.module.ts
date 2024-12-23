@@ -6,6 +6,8 @@ import { getTypeOrmModule } from './common/database/TypeOrmModule';
 import { LoggerModule } from './common/logger.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
+import { BookmarkModule } from './bookmark/bookmark.module';
+import { PostModule } from './post/post.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { AuthModule } from './auth/auth.module';
     LoggerModule,
     UserModule,
     AuthModule,
+    BookmarkModule,
+    PostModule,
   ],
   controllers: [AppController],
   providers: [AppService],
