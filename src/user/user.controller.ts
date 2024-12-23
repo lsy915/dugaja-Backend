@@ -1,8 +1,26 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Put,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 import { User } from './entities/user.entity';
-import { ApiOperation, ApiTags, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiTags,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiBody,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { User as UserDecorator } from '../auth/decorator/auth.decorator';
 
 @ApiTags('User')
 @Controller('user')
@@ -10,8 +28,21 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @ApiOperation({
+    summary: '내 정보 확인',
+    description: 'JWT 인증된 유저의 이름과 이메일을 반환합니다.',
+  })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 200, description: '유저 이름과 이메일 반환 성공' })
+  @ApiResponse({ status: 401, description: 'JWT 인증 실패' })
+  @UseGuards(JwtAuthGuard)
+  @Get('profile')
+  async getUserInfo(@UserDecorator('id') userId: string) {
+    return this.userService.getUserName(userId);
+  }
+
+  @ApiOperation({
     summary: '회원가입',
-    description: '새로운 사용자를 등록합니다.',
+    description: '새로운 유저를 등록합니다.',
   })
   @ApiResponse({ status: 201, description: '회원가입 성공.' })
   @ApiResponse({
@@ -22,5 +53,54 @@ export class UserController {
   @Post('signup')
   async signup(@Body() createUserDto: CreateUserDto): Promise<User> {
     return this.userService.create(createUserDto);
+  }
+
+  @ApiOperation({
+    summary: '유저 이름 수정',
+    description: '로그인한 유저의 이름을 수정합니다.',
+  })
+  @ApiBearerAuth()
+  @ApiBody({ type: UpdateUserDto })
+  @ApiResponse({ status: 200, description: '이름 수정 성공' })
+  @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @UseGuards(JwtAuthGuard)
+  @Put('name')
+  async updateUser(
+    @UserDecorator('id') userId: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ): Promise<string> {
+    return this.userService.updateUser(userId, updateUserDto);
+  }
+
+  @ApiOperation({
+    summary: '비밀번호 변경',
+    description:
+      '로그인한 유저의 이메일과 이름을 확인하고 비밀번호를 변경합니다.',
+  })
+  @ApiBearerAuth()
+  @ApiBody({ type: UpdatePasswordDto })
+  @ApiResponse({ status: 200, description: '비밀번호 변경 성공' })
+  @ApiResponse({ status: 400, description: '비밀번호 확인 불일치' })
+  @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @UseGuards(JwtAuthGuard)
+  @Put('password')
+  async updatePassword(
+    @UserDecorator('id') userId: string,
+    @Body() updatePasswordDto: UpdatePasswordDto,
+  ): Promise<string> {
+    return this.userService.updatePassword(userId, updatePasswordDto);
+  }
+
+  @ApiOperation({
+    summary: '회원 탈퇴',
+    description: '유저의 계정을 삭제합니다.',
+  })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 200, description: '회원 탈퇴 성공' })
+  @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @UseGuards(JwtAuthGuard)
+  @Delete()
+  async deleteUser(@UserDecorator('id') userId: string): Promise<string> {
+    return this.userService.deleteUser(userId);
   }
 }
