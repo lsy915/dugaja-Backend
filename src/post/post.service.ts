@@ -58,10 +58,10 @@ export class PostService {
   }
 
   async updatePost(
-    dto: UpdatePostDto,
     postId: number,
-    file: Express.Multer.File[],
-    userId: string
+    dto: UpdatePostDto,
+    userId: string,
+    file?: Express.Multer.File[],
   ) {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {

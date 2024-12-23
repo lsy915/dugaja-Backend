@@ -27,6 +27,14 @@ export class PostFailResponse {
 }
 
 @ApiExtraModels()
+export class UpdatePostSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '게시물 수정 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
 export class DeletePostSuccess {
   @ApiProperty({
     type: 'string', title: '성공 응답 값', description: '게시물 삭제 성공',

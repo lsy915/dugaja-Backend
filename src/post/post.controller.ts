@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { PostService } from "./post.service";
-import { CreatePostDto } from "./dto/post.dto";
+import { CreatePostDto, UpdatePostDto } from "./dto/post.dto";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { CreatePostSuccess, DeletePostSuccess, PostFailResponse } from "./docs/post.docs";
+import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/post.docs";
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Post')
 @Controller('post')
@@ -16,7 +17,7 @@ export class PostController {
     description: '글을 작성 합니다.',
   })
   @ApiCreatedResponse({
-    description: '찜 목록 추가 성공',
+    description: '글 목록 추가 성공',
     type: CreatePostSuccess,
   })
   @ApiUnauthorizedResponse({
@@ -25,12 +26,12 @@ export class PostController {
   })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @UseInterceptors() // 인터셉터 추가
+  @UseInterceptors(FilesInterceptor('image', 10))
   @Post('create')
-    async createPost(@Body() dto: CreatePostDto, @User() user: JwtPayload,
-      @UploadedFile() image?: Express.Multer.File[]) {
-      const post = await this.postService.createPost(dto, user.id, image)
-      return { message: '글 작성 성공', postId: post.id };
+  async createPost(@Body() dto: CreatePostDto, @User() user: JwtPayload,
+    @UploadedFile() image?: Express.Multer.File[]) {
+    const post = await this.postService.createPost(dto, user.id, image)
+    return { message: '글 작성 성공', postId: post.id };
   }
 
   @ApiOperation({
@@ -50,6 +51,28 @@ export class PostController {
   async getPostById(@Param('id') id: number) {
     return this.postService.getPostById(id);
   }
+
+  @ApiOperation({
+    summary: '글 수정 API',
+    description: '기존에 작성된 글을 수정 합니다.',
+  })
+  @ApiOkResponse({
+    description: '글 수정 성공',
+    type: UpdatePostSuccess,
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: PostFailResponse,
+  })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @UseInterceptors(FilesInterceptor('image', 10))
+  @Put(':id')
+  async updatePost(@Param('id') id: number, @Body() dto: UpdatePostDto,
+    @User() user: JwtPayload, @UploadedFile() image?: Express.Multer.File[]) {
+      const post = await this.postService.updatePost(id, dto, user.id, image);
+      return { message: '게시물 수정 성공', post }
+    }
 
   @ApiOperation({
     summary: '글 삭제 API',
