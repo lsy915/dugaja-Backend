@@ -19,12 +19,12 @@ export class CreatePostDto {
   content: string;
 
   @ApiProperty({
-    description: '글의 타입을 게시물로 할지 신고로 할지 정합니다. (post or ask)',
-    example: 'post',
-    enum: ['post', 'ask'],
+    description: '글의 타입(카테고리)을 정합니다. (friend, ask, review, with, report)',
+    example: 'friend',
+    enum: ['friend', 'ask', 'review', 'with', 'report'],
   })
   @IsString()
-  @IsIn(['post', 'ask'])
+  @IsIn(['friend', 'ask', 'review', 'with', 'report'])
   @IsNotEmpty()
   type: string;
 }

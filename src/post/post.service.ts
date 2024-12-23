@@ -39,6 +39,24 @@ export class PostService {
     .createQueryBuilder('post')
     .leftJoinAndSelect('post.comments', 'comment')
     .select(['post.id AS id, post.title AS title, COUNT(comment.id) AS commentsCount'])
+    .where('post.type != :type', { type: 'report' })
+    .groupBy('post.id')
+    .orderBy('post.createdAt', 'DESC')
+    .getRawMany();
+    return post.map((post) => ({
+      id: post.id,
+      title: post.title,
+      commentsCount: parseInt(post.commentsCount, 10),
+    }));
+  }
+
+  // 타입별 게시물 리스트
+  async getPostByType(type: string) {
+    const post = await this.postRepositoy
+    .createQueryBuilder('post')
+    .leftJoinAndSelect('post.comments', 'comment')
+    .select(['post.id AS id, post.title AS title, COUNT(comment.id) AS commentsCount'])
+    .where('post.type = :type', { type })
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
     .getRawMany();
