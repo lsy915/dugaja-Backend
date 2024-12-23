@@ -17,6 +17,7 @@ dotenv.config();
 
 @Injectable()
 export class AuthService {
+  private blacklistedTokens: Set<string> = new Set();
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
@@ -60,6 +61,14 @@ export class AuthService {
     return { accessToken };
   }
 
+  async logout(token: string): Promise<void> {
+    this.blacklistedTokens.add(token);
+  }
+
+  isTokenBlacklisted(token: string): boolean {
+    return this.blacklistedTokens.has(token);
+  }
+
   private async sendEmail(email: string, token: string): Promise<void> {
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
@@ -72,6 +81,7 @@ export class AuthService {
     });
 
     const resetLink = `${process.env.RESET_PASSWORD_URL}/${token}`;
+    console.log(`Reset Link Sent: ${resetLink}`);
     const mailOptions = {
       from: `"Do가자" <${process.env.NAVER_EMAIL}>`,
       to: email,
@@ -113,11 +123,14 @@ export class AuthService {
     token: string,
     resetPasswordDto: ResetPasswordDto,
   ): Promise<string> {
+    console.log('Reset Token:', token);
+    console.log('Reset DTO:', resetPasswordDto);
     const { newPassword, confirmPassword } = resetPasswordDto;
 
     this.validateNewPassword(newPassword, confirmPassword);
 
     const user = await this.validateResetToken(token);
+    console.log('Validated User:', user);
     if (!user) {
       throw new BadRequestException('유효하지 않은 토큰입니다.');
     }
@@ -128,38 +141,31 @@ export class AuthService {
     return '비밀번호가 성공적으로 변경되었습니다.';
   }
 
-  async updatePassword(
-    userId: string,
-    email: string,
-    name: string,
-    resetPasswordDto: ResetPasswordDto,
-  ): Promise<string> {
-    const { newPassword, confirmPassword } = resetPasswordDto;
-
-    this.validateNewPassword(newPassword, confirmPassword);
-
-    const user = await this.userService.findByEmail(email);
-    if (!user || user.name !== name || user.id !== userId) {
-      throw new NotFoundException('사용자 정보를 찾을 수 없습니다.');
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await this.userService.updateUser(user.id, { password: hashedPassword });
-
-    return '비밀번호가 성공적으로 변경되었습니다.';
-  }
-
   private generateResetToken(email: string): string {
     const payload = { email };
-    return this.jwtService.sign(payload, { expiresIn: '1h ' });
+
+    const token = this.jwtService.sign(payload, {
+      secret: process.env.SECRET_KEY,
+      expiresIn: '1h',
+    });
+    console.log('Generated Token:', token);
+    return token;
   }
 
   //토큰 검증
   private async validateResetToken(token: string): Promise<any> {
     try {
-      const payload = this.jwtService.verify(token);
+      console.log('Validating Token:', token);
+      const payload = this.jwtService.verify(token, {
+        secret: process.env.SECRET_KEY,
+      });
+      console.log('Token Payload:', payload);
       return payload;
     } catch (error) {
+      console.error('Token Verification Error:', error.message); // 에러 로그
+      if (error.name === 'TokenExpiredError') {
+        throw new BadRequestException('토큰이 만료되었습니다.');
+      }
       throw new BadRequestException('유효하지 않은 토큰입니다.');
     }
   }

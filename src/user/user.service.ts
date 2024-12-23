@@ -91,27 +91,16 @@ export class UserService {
     userId: string,
     updatePasswordDto: UpdatePasswordDto,
   ): Promise<string> {
-    const { email, name, newPassword, confirmPassword } = updatePasswordDto;
+    const { newPassword, confirmPassword } = updatePasswordDto;
 
-    // 유저 검증
-    const user = await this.userRepository.findOne({
-      where: { id: userId, email, name },
-    });
-    if (!user) {
-      throw new NotFoundException('유저를 찾을 수 없습니다.');
-    }
-
-    // 비밀번호와 비밀번호 확인 검증
     if (newPassword !== confirmPassword) {
       throw new BadRequestException(
         '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
       );
     }
 
-    // 새 비밀번호 암호화 및 저장
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    user.password = hashedPassword;
-    await this.userRepository.save(user);
+    await this.userRepository.update(userId, { password: hashedPassword });
 
     return '비밀번호가 성공적으로 변경되었습니다.';
   }
