@@ -7,6 +7,7 @@ import { LoggerModule } from './common/logger.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { BookmarkModule } from './bookmark/bookmark.module';
+import { PostModule } from './post/post.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { BookmarkModule } from './bookmark/bookmark.module';
     UserModule,
     AuthModule,
     BookmarkModule,
+    PostModule,
   ],
   controllers: [AppController],
   providers: [AppService],

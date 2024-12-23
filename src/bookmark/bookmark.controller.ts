@@ -38,7 +38,6 @@ export class BookmarkController {
   })
   @Get()
   async getAllBookmark(@User() user: JwtPayload) {
-    console.log(user);
     return this.bookmarkService.findAllBookmark(user.id);
   }
 
