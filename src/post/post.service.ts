@@ -49,12 +49,39 @@ export class PostService {
     }));
   }
 
+  // 댓글 불러오는 API 따로 뺄걸
   async getPostById(postId: number) {
-    const post = await this.postRepositoy.findOne({ where: { id: postId }, relations: ['comments'] });
-    if(!post) {
+    const post = await this.postRepositoy
+    .createQueryBuilder('post')
+    .leftJoinAndSelect('post.comments', 'comment')
+    .leftJoinAndSelect('comment.user', 'user')
+    .select([
+      'post.id AS id',
+      'post.title AS title',
+      'post.content AS content',
+      'comment.id AS commentId',
+      'comment.content AS commentContent',
+      'comment.createdAt AS commentCreatedAt',
+      'user.id AS userId',
+      'user.name AS userName',
+    ])
+    .where('post.id = :postId', { postId })
+    .getRawMany();
+    if(post.length === 0) {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
     }
-    return post;
+
+    const { id: id, title: title, content: content } = post[0];
+    const comment = post.map((row) => ({
+      id: row.commentId,
+      content: row.commentContent,
+      createdAt: row.commentCreatedAt,
+      user: {
+        id: row.userId,
+        name: row.userName,
+      },
+    }));
+    return { id, title, content, comment };
   }
 
   async updatePost(
