@@ -98,7 +98,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: '비밀번호 변경 성공' })
   @ApiResponse({ status: 400, description: '비밀번호 확인 불일치' })
   @ApiResponse({ status: 400, description: '유효하지 않은 토큰' })
-  @Post('password/reset/:token')
+  @Post('reset-password')
   async resetPassword(
     @Param('token') token: string,
     @Body() resetPasswordDto: ResetPasswordDto,
