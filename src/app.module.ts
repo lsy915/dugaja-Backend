@@ -9,6 +9,8 @@ import { AuthModule } from './auth/auth.module';
 import { BookmarkModule } from './bookmark/bookmark.module';
 import { PostModule } from './post/post.module';
 import { FriendModule } from './friend/friend.module';
+import { CommentModule } from './comment/comment.module';
+
 
 @Module({
   imports: [
@@ -23,6 +25,7 @@ import { FriendModule } from './friend/friend.module';
     BookmarkModule,
     PostModule,
     FriendModule,
+    CommentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -4,7 +4,7 @@ import { PostService } from "./post.service";
 import { CreatePostDto, UpdatePostDto } from "./dto/post.dto";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/post.docs";
+import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/Post.docs";
 import { FilesInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Post')
@@ -14,7 +14,7 @@ export class PostController {
 
   @ApiOperation({
     summary: '글 작성 API',
-    description: '글을 작성 합니다.',
+    description: '글을 작성 합니다. 타입(카테고리)은 [friend, ask, review, with] 가 있습니다.',
   })
   @ApiCreatedResponse({
     description: '글 목록 추가 성공',
@@ -36,11 +36,47 @@ export class PostController {
 
   @ApiOperation({
     summary: '전체 글 조회 API',
-    description: '삭제 되지 않은 모든 글을 조회합니다.',
+    description: '삭제 되거나 신고 카테고리가 아닌 모든 글을 조회합니다.',
   })
   @Get()
   async getAllPost() {
     return this.postService.getAllPost();
+  }
+
+  @ApiOperation({
+    summary: '친구찾기 글 조회 API',
+    description: '삭제 되지 않은 모든 친구찾기 글을 조회합니다.',
+  })
+  @Get('friend')
+  async getFriendPost() {
+    return this.postService.getPostByType('friend');
+  }
+
+  @ApiOperation({
+    summary: '문의 글 조회 API',
+    description: '삭제 되지 않은 모든 문의 글을 조회합니다.',
+  })
+  @Get('ask')
+  async getAskPost() {
+    return this.postService.getPostByType('ask');
+  }
+
+  @ApiOperation({
+    summary: '후기 글 조회 API',
+    description: '삭제 되지 않은 모든 후기 글을 조회합니다.',
+  })
+  @Get('review')
+  async getReviewPost() {
+    return this.postService.getPostByType('review');
+  }
+
+  @ApiOperation({
+    summary: '동행 글 조회 API',
+    description: '삭제 되지 않은 모든 동행 글을 조회합니다.',
+  })
+  @Get('with')
+  async getWithPost() {
+    return this.postService.getPostByType('with');
   }
 
   @ApiOperation({

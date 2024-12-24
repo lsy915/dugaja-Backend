@@ -12,7 +12,7 @@ export class Comment extends BaseTimeEntity {
   @Column()
   content: string;
 
-  @ManyToOne(() => Post, (post) => post.comments)
+  @ManyToOne(() => Post, (post) => post.comments, { onDelete: 'CASCADE' })
   posts: Post;
 
   @ManyToOne(() => User, (user) => user.comments, { onDelete: 'CASCADE' })
