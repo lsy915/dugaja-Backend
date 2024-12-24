@@ -4,7 +4,7 @@ import { PostService } from "./post.service";
 import { CreatePostDto, UpdatePostDto } from "./dto/post.dto";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/post.docs";
+import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/Post.docs";
 import { FilesInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Post')

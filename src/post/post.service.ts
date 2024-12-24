@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Post } from "@root/post/entity/post.entity";
 import { Repository } from "typeorm";
@@ -38,7 +38,8 @@ export class PostService {
     const post = await this.postRepositoy
     .createQueryBuilder('post')
     .leftJoinAndSelect('post.comments', 'comment')
-    .select(['post.id AS id, post.title AS title, COUNT(comment.id) AS commentsCount'])
+    .leftJoinAndSelect('post.user', 'user')
+    .select(['post.id AS id, post.title AS title, user.name AS name, COUNT(comment.id) AS commentsCount'])
     .where('post.type != :type', { type: 'report' })
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
@@ -46,6 +47,7 @@ export class PostService {
     return post.map((post) => ({
       id: post.id,
       title: post.title,
+      name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
     }));
   }
@@ -55,7 +57,8 @@ export class PostService {
     const post = await this.postRepositoy
     .createQueryBuilder('post')
     .leftJoinAndSelect('post.comments', 'comment')
-    .select(['post.id AS id, post.title AS title, COUNT(comment.id) AS commentsCount'])
+    .leftJoinAndSelect('post.user', 'user')
+    .select(['post.id AS id, post.title AS title, user.name AS name, COUNT(comment.id) AS commentsCount'])
     .where('post.type = :type', { type })
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
@@ -63,6 +66,7 @@ export class PostService {
     return post.map((post) => ({
       id: post.id,
       title: post.title,
+      name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
     }));
   }
@@ -71,12 +75,14 @@ export class PostService {
   async getPostById(postId: number) {
     const post = await this.postRepositoy
     .createQueryBuilder('post')
+    .leftJoinAndSelect('post.user', 'puser')
     .leftJoinAndSelect('post.comments', 'comment')
     .leftJoinAndSelect('comment.user', 'user')
     .select([
       'post.id AS id',
       'post.title AS title',
       'post.content AS content',
+      'puser.name AS name',
       'comment.id AS commentId',
       'comment.content AS commentContent',
       'comment.createdAt AS commentCreatedAt',
@@ -89,7 +95,7 @@ export class PostService {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
     }
 
-    const { id: id, title: title, content: content } = post[0];
+    const { id: id, title: title, content: content, name: name } = post[0];
     const comment = post.map((row) => ({
       id: row.commentId,
       content: row.commentContent,
@@ -99,7 +105,7 @@ export class PostService {
         name: row.userName,
       },
     }));
-    return { id, title, content, comment };
+    return { id, title, content, name, comment };
   }
 
   async updatePost(
