@@ -5,7 +5,6 @@ import {
   UseGuards,
   BadRequestException,
   Param,
-  Put,
   Req,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
