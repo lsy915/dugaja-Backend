@@ -5,6 +5,7 @@ import { Bookmark } from '@root/bookmark/entity/bookmark.entity';
 import { Post } from '@root/post/entity/post.entity';
 import { Comment } from '@root/comment/entity/comment.entity';
 import { Report } from '@root/report/entity/report.entity';
+import { Friend } from '@root/friend/entities/friend.entity';
 
 @Entity('user')
 export class User extends BaseTimeEntity {
@@ -34,4 +35,10 @@ export class User extends BaseTimeEntity {
 
   @OneToMany(() => Report, (report) => report.user)
   reports: Report;
+
+  @OneToMany(() => Friend, (friend) => friend.user, { cascade: true })
+  friends: Friend[];
+
+  @OneToMany(() => Friend, (friend) => friend.friend, { cascade: true })
+  friendRequests: Friend[];
 }

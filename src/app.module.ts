@@ -8,8 +8,10 @@ import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { BookmarkModule } from './bookmark/bookmark.module';
 import { PostModule } from './post/post.module';
+import { FriendModule } from './friend/friend.module';
 import { CommentModule } from './comment/comment.module';
 import { ReportModule } from './report/report.module';
+
 
 @Module({
   imports: [
@@ -23,6 +25,7 @@ import { ReportModule } from './report/report.module';
     AuthModule,
     BookmarkModule,
     PostModule,
+    FriendModule,
     CommentModule,
     ReportModule,
   ],
