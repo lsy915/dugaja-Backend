@@ -1,8 +1,15 @@
-import { Comment } from "@root/comment/entity/comment.entity";
-import { BaseTimeEntity } from "@root/common/entity/BaseTime.entity";
-import { Column, Entity, Generated, ManyToOne, OneToMany, PrimaryColumn } from "typeorm";
-import { PostIMG } from "./postImg.entity";
-import { User } from "@root/user/entities/user.entity";
+import { Comment } from '@root/comment/entity/comment.entity';
+import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
+import {
+  Column,
+  Entity,
+  Generated,
+  ManyToOne,
+  OneToMany,
+  PrimaryColumn,
+} from 'typeorm';
+import { PostIMG } from './postImg.entity';
+import { User } from '@root/user/entities/user.entity';
 
 @Entity()
 export class Post extends BaseTimeEntity {
@@ -15,14 +22,24 @@ export class Post extends BaseTimeEntity {
 
   @Column()
   content: string;
-  
-  @Column({type: 'enum', enum: ['friend', 'ask', 'review', 'with', 'report'], default: 'friend' })
+
+  @Column({
+    type: 'enum',
+    enum: ['friend', 'ask', 'review', 'with', 'report'],
+    default: 'friend',
+  })
   type: string;
 
-  @OneToMany(() => PostIMG, (postIMG) => postIMG.posts, { cascade: true, eager: true })
+  @OneToMany(() => PostIMG, (postIMG) => postIMG.posts, {
+    cascade: true,
+    eager: true,
+  })
   postIMGs: PostIMG[];
 
-  @OneToMany(() => Comment, (comment) => comment.posts, { cascade: true, eager: false })
+  @OneToMany(() => Comment, (comment) => comment.posts, {
+    cascade: true,
+    eager: false,
+  })
   comments: Comment;
 
   @ManyToOne(() => User, (user) => user.posts, { onDelete: 'CASCADE' })

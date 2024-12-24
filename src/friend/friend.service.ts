@@ -1,0 +1,126 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Friend } from './entities/friend.entity';
+import { UserService } from '../user/user.service';
+import { ReceivedFriendRequestDto } from './dto/received-friend-request.dto';
+
+@Injectable()
+export class FriendService {
+  constructor(
+    @InjectRepository(Friend)
+    private readonly friendRepository: Repository<Friend>,
+    private readonly userService: UserService,
+  ) {}
+
+  async getReceivedFriendRequests(
+    userId: string,
+  ): Promise<ReceivedFriendRequestDto[]> {
+    const receivedRequests = await this.friendRepository.find({
+      where: {
+        friend: { id: userId },
+        status: 'pending',
+      },
+      relations: ['user'],
+    });
+
+    return receivedRequests.map((request) => ({
+      id: request.id,
+      name: request.user.name,
+    }));
+  }
+
+  async sendFriendRequest(userId: string, friendName: string): Promise<string> {
+    const friend = await this.userService.findByName(friendName);
+    if (!friend) {
+      throw new NotFoundException('해당 이름의 유저를 찾을 수 없습니다.');
+    }
+
+    const existingRequest = await this.friendRepository.findOne({
+      where: { userId, friendId: friend.id },
+    });
+    if (existingRequest) {
+      throw new BadRequestException('이미 친구 요청이 존재합니다.');
+    }
+
+    const friendRequest = this.friendRepository.create({
+      userId,
+      friendId: friend.id,
+      status: 'pending',
+    });
+    await this.friendRepository.save(friendRequest);
+
+    return '친구 요청이 성공적으로 전송되었습니다.';
+  }
+
+  async respondToFriendRequest(
+    requestId: number,
+    userId: string,
+    status: string,
+  ): Promise<string> {
+    const friendRequest = await this.friendRepository.findOne({
+      where: { id: requestId },
+      relations: ['friend'], // 요청한 사용자 정보 포함
+    });
+
+    if (!friendRequest) {
+      throw new NotFoundException('친구 요청을 찾을 수 없습니다.');
+    }
+
+    if (friendRequest.friend.id !== userId) {
+      throw new ForbiddenException('이 친구 요청에 대한 권한이 없습니다.');
+    }
+
+    if (friendRequest.status !== 'pending') {
+      throw new BadRequestException('이미 처리된 친구 요청입니다.');
+    }
+
+    // 요청 수락/거절 처리
+    friendRequest.status = status;
+    await this.friendRepository.save(friendRequest);
+
+    return status === 'accepted'
+      ? '친구 요청을 수락했습니다.'
+      : '친구 요청을 거절했습니다.';
+  }
+
+  async getFriends(userId: string): Promise<{ id: string; name: string }[]> {
+    const friends = await this.friendRepository.find({
+      where: [
+        { userId, status: 'accepted' },
+        { friendId: userId, status: 'accepted' },
+      ],
+      relations: ['user', 'friend'],
+    });
+
+    return friends.map((friend) => {
+      if (friend.user.id === userId) {
+        return { id: friend.friend.id, name: friend.friend.name };
+      } else {
+        return { id: friend.user.id, name: friend.user.name };
+      }
+    });
+  }
+
+  async deleteFriend(userId: string, friendId: string): Promise<string> {
+    const friendRelation = await this.friendRepository.findOne({
+      where: [
+        { userId, friendId, status: 'accepted' },
+        { userId: friendId, friendId: userId, status: 'accepted' },
+      ],
+    });
+
+    if (!friendRelation) {
+      throw new NotFoundException('해당 친구를 찾을 수 없습니다.');
+    }
+
+    await this.friendRepository.remove(friendRelation);
+
+    return '친구가 성공적으로 삭제되었습니다.';
+  }
+}

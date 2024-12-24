@@ -16,12 +16,4 @@ export class ResetPasswordDto {
   })
   @IsNotEmpty({ message: '비밀번호 확인은 필수 입력값입니다.' })
   confirmPassword: string;
-
-  @ApiProperty({
-    description:
-      '현재 사용 중인 비밀번호 (로그인한 유저 비밀번호 변경 시 필요)',
-    example: 'currentpassword123',
-    required: false,
-  })
-  currentPassword?: string;
 }

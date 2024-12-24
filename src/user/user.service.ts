@@ -69,6 +69,14 @@ export class UserService {
     return user;
   }
 
+  async findByName(name: string): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { name } });
+    if (!user) {
+      throw new NotFoundException('해당 이름의 유저를 찾을 수 없습니다.');
+    }
+    return user;
+  }
+
   //유저 정보 수정
   async updateUser(
     userId: string,
