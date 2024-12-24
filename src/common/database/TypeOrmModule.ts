@@ -6,6 +6,7 @@ import { Bookmark } from '@root/bookmark/entity/bookmark.entity';
 import { Post } from '@root/post/entity/post.entity';
 import { PostIMG } from '@root/post/entity/postImg.entity';
 import { Comment } from '@root/comment/entity/comment.entity';
+import { Report } from '@root/report/entity/report.entity';
 
 export function getTypeOrmModule() {
   return TypeOrmModule.forRootAsync({
@@ -18,7 +19,7 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [User, Bookmark, Post, PostIMG, Comment],
+      entities: [User, Bookmark, Post, PostIMG, Comment, Report],
       logging: true,
       synchronize: true,
     }),
