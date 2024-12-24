@@ -36,7 +36,7 @@ export class PostController {
 
   @ApiOperation({
     summary: '전체 글 조회 API',
-    description: '삭제 되거나 신고 카테고리가 아닌 모든 글을 조회합니다.',
+    description: '삭제 되지 않은 모든 글을 조회합니다.',
   })
   @Get()
   async getAllPost() {
