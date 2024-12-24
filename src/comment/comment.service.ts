@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Comment } from "./entity/comment.entity";
 import { Repository } from "typeorm";
@@ -21,7 +21,7 @@ export class CommentService {
     }
     const post = await this.postRepositoy.findOne({ where: { id: postId } });
     if (!post) {
-      throw new BadRequestException('해당 게시물을 찾을 수 없습니다.');
+      throw new NotFoundException('해당 게시물을 찾을 수 없습니다.');
     }
   }
 
@@ -35,7 +35,7 @@ export class CommentService {
     await this.findPostAndUser(postId, userId);
     const comment = await this.commentRepository.findOne({ where: { id: commentId } });
     if(!comment) {
-      throw new BadRequestException('해당 댓글을 찾을 수 없습니다.');
+      throw new NotFoundException('해당 댓글을 찾을 수 없습니다.');
     }
     const updatedComment = await this.commentRepository.update(commentId, dto);
     return updatedComment;
@@ -45,7 +45,7 @@ export class CommentService {
     await this.findPostAndUser(postId, userId);
     const comment = await this.commentRepository.findOne({ where: { id: commentId } });
     if(!comment) {
-      throw new BadRequestException('해당 댓글을 찾을 수 없습니다.');
+      throw new NotFoundException('해당 댓글을 찾을 수 없습니다.');
     }
     return this.commentRepository.softDelete(commentId);
   }
