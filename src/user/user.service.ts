@@ -10,7 +10,6 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { User } from './entities/user.entity';
 import * as bcrypt from 'bcrypt';
-import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UserService {
@@ -21,7 +20,7 @@ export class UserService {
 
   async getUserName(userId: string): Promise<{ name: string; email: string }> {
     const user = await this.userRepository.findOne({
-      where: { id: userId },
+      where: { id: userId, deletedAt: null },
       select: ['name', 'email'],
     });
 
@@ -62,7 +61,9 @@ export class UserService {
     return await this.userRepository.save(user);
   }
   async findByEmail(email: string): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { email } });
+    const user = await this.userRepository.findOne({
+      where: { email, deletedAt: null },
+    });
     if (!user) {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
     }
@@ -70,7 +71,9 @@ export class UserService {
   }
 
   async findByName(name: string): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { name } });
+    const user = await this.userRepository.findOne({
+      where: { name, deletedAt: null },
+    });
     if (!user) {
       throw new NotFoundException('해당 이름의 유저를 찾을 수 없습니다.');
     }
@@ -78,20 +81,24 @@ export class UserService {
   }
 
   //유저 정보 수정
-  async updateUser(
-    userId: string,
-    updateUserDto: UpdateUserDto,
-  ): Promise<string> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
+  async updateUser(userId: string, updateData: Partial<User>): Promise<string> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, deletedAt: null },
+    });
     if (!user) {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
     }
 
-    // Update only the fields provided in the DTO
-    Object.assign(user, updateUserDto);
-    await this.userRepository.save(user);
+    if (updateData.password) {
+      console.log('Password before save:', updateData.password);
+    }
 
-    return '유저 이름이 성공적으로 수정되었습니다.';
+    Object.assign(user, updateData);
+    const savedUser = await this.userRepository.save(user);
+
+    console.log('Updated User in DB:', savedUser);
+
+    return '유저 정보가 성공적으로 수정되었습니다.';
   }
 
   //비밀번호 변경
@@ -99,6 +106,13 @@ export class UserService {
     userId: string,
     updatePasswordDto: UpdatePasswordDto,
   ): Promise<string> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, deletedAt: null }, // 삭제되지 않은 사용자만 조회
+    });
+    if (!user) {
+      throw new NotFoundException('유저를 찾을 수 없습니다.');
+    }
+
     const { newPassword, confirmPassword } = updatePasswordDto;
 
     if (newPassword !== confirmPassword) {
@@ -121,7 +135,7 @@ export class UserService {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
     }
 
-    await this.userRepository.delete(userId);
+    await this.userRepository.softDelete(userId);
 
     return '회원 탈퇴가 성공적으로 처리되었습니다.';
   }
