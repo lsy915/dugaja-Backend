@@ -10,6 +10,7 @@ import { BookmarkModule } from './bookmark/bookmark.module';
 import { PostModule } from './post/post.module';
 import { FriendModule } from './friend/friend.module';
 import { CommentModule } from './comment/comment.module';
+import { NotificationModule } from './notification/notification.module';
 
 
 @Module({
@@ -26,6 +27,7 @@ import { CommentModule } from './comment/comment.module';
     PostModule,
     FriendModule,
     CommentModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

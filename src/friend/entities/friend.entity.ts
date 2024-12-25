@@ -6,9 +6,10 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
+import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
 
 @Entity('friend')
-export class Friend {
+export class Friend extends BaseTimeEntity {
   @PrimaryGeneratedColumn()
   id: number;
 

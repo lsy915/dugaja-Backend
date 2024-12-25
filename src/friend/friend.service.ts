@@ -9,6 +9,9 @@ import { Repository } from 'typeorm';
 import { Friend } from './entities/friend.entity';
 import { UserService } from '../user/user.service';
 import { ReceivedFriendRequestDto } from './dto/received-friend-request.dto';
+import { NotificationService } from '@root/notification/notification.service';
+import { CreateNotificationDto } from '@root/notification/dto/create-notification.dto';
+import { NotificationType } from '@root/notification/entities/notification.entity';
 
 @Injectable()
 export class FriendService {
@@ -16,6 +19,7 @@ export class FriendService {
     @InjectRepository(Friend)
     private readonly friendRepository: Repository<Friend>,
     private readonly userService: UserService,
+    private readonly notificationservice: NotificationService,
   ) {}
 
   async getReceivedFriendRequests(
@@ -40,6 +44,10 @@ export class FriendService {
     if (!friend) {
       throw new NotFoundException('해당 이름의 유저를 찾을 수 없습니다.');
     }
+    const sender = await this.userService.findById(userId);
+    if (!sender) {
+      throw new NotFoundException('발신자를 찾을 수 없습니다.');
+    }
 
     const existingRequest = await this.friendRepository.findOne({
       where: { userId, friendId: friend.id },
@@ -54,6 +62,13 @@ export class FriendService {
       status: 'pending',
     });
     await this.friendRepository.save(friendRequest);
+
+    const notificationDto: CreateNotificationDto = {
+      userId: friend.id,
+      message: `${sender.name}님으로부터 친구 요청이 도착했습니다.`,
+      type: NotificationType.FRIEND_REQUEST,
+    };
+    await this.notificationservice.createAndSendNotification(notificationDto);
 
     return '친구 요청이 성공적으로 전송되었습니다.';
   }
@@ -92,8 +107,8 @@ export class FriendService {
   async getFriends(userId: string): Promise<{ id: string; name: string }[]> {
     const friends = await this.friendRepository.find({
       where: [
-        { userId, status: 'accepted' },
-        { friendId: userId, status: 'accepted' },
+        { userId, status: 'accepted', deletedAt: null },
+        { friendId: userId, status: 'accepted', deletedAt: null },
       ],
       relations: ['user', 'friend'],
     });
@@ -110,8 +125,13 @@ export class FriendService {
   async deleteFriend(userId: string, friendId: string): Promise<string> {
     const friendRelation = await this.friendRepository.findOne({
       where: [
-        { userId, friendId, status: 'accepted' },
-        { userId: friendId, friendId: userId, status: 'accepted' },
+        { userId, friendId, status: 'accepted', deletedAt: null },
+        {
+          userId: friendId,
+          friendId: userId,
+          status: 'accepted',
+          deletedAt: null,
+        },
       ],
     });
 
@@ -119,7 +139,7 @@ export class FriendService {
       throw new NotFoundException('해당 친구를 찾을 수 없습니다.');
     }
 
-    await this.friendRepository.remove(friendRelation);
+    await this.friendRepository.softDelete(friendRelation);
 
     return '친구가 성공적으로 삭제되었습니다.';
   }
