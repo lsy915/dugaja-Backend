@@ -7,4 +7,10 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
     example: '홍길동',
   })
   name?: string;
+
+  @ApiPropertyOptional({
+    description: '새 비밀번호',
+    example: 'npassword123',
+  })
+  password?: string;
 }

@@ -134,8 +134,13 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('유효하지 않은 토큰입니다.');
     }
+    const existingUser = await this.userService.findByEmail(user.email);
+    if (!existingUser || existingUser.deletedAt) {
+      throw new BadRequestException('유효하지 않은 사용자입니다.');
+    }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
+    console.log('Hashed Password (Generated):', hashedPassword);
     await this.userService.updateUser(user.id, { password: hashedPassword });
 
     return '비밀번호가 성공적으로 변경되었습니다.';
@@ -160,7 +165,12 @@ export class AuthService {
         secret: process.env.SECRET_KEY,
       });
       console.log('Token Payload:', payload);
-      return payload;
+      const user = await this.userService.findByEmail(payload.email);
+      if (!user || user.deletedAt) {
+        throw new BadRequestException('유효하지 않은 사용자입니다.');
+      }
+
+      return user;
     } catch (error) {
       console.error('Token Verification Error:', error.message); // 에러 로그
       if (error.name === 'TokenExpiredError') {
