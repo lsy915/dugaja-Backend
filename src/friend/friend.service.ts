@@ -50,7 +50,11 @@ export class FriendService {
     }
 
     const existingRequest = await this.friendRepository.findOne({
-      where: { userId, friendId: friend.id },
+      where: [
+        { userId, friendId: friend.id },
+        { userId: friend.id, friendId: userId },
+      ],
+      withDeleted: true,
     });
     if (existingRequest) {
       throw new BadRequestException('이미 친구 요청이 존재합니다.');
@@ -139,7 +143,7 @@ export class FriendService {
       throw new NotFoundException('해당 친구를 찾을 수 없습니다.');
     }
 
-    await this.friendRepository.softDelete(friendRelation);
+    await this.friendRepository.softRemove(friendRelation);
 
     return '친구가 성공적으로 삭제되었습니다.';
   }

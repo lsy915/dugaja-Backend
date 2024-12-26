@@ -22,7 +22,7 @@ export class Notification extends BaseTimeEntity {
   @JoinColumn({ name: 'userId' })
   user: User;
 
-  @Column()
+  @Column({ type: 'char', length: 36 })
   userId: string;
 
   @Column()
