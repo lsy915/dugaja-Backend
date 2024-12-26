@@ -74,8 +74,7 @@ export class UserController {
 
   @ApiOperation({
     summary: '비밀번호 변경',
-    description:
-      '로그인한 유저의 이메일과 이름을 확인하고 비밀번호를 변경합니다.',
+    description: '현재 비밀번호를 확인하고 새 비밀번호를 설정합니다.',
   })
   @ApiBearerAuth()
   @ApiBody({ type: UpdatePasswordDto })

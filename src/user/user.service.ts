@@ -114,14 +114,22 @@ export class UserService {
     userId: string,
     updatePasswordDto: UpdatePasswordDto,
   ): Promise<string> {
+    const { currentPassword, newPassword, confirmPassword } = updatePasswordDto;
+
     const user = await this.userRepository.findOne({
-      where: { id: userId, deletedAt: null }, // 삭제되지 않은 사용자만 조회
+      where: { id: userId, deletedAt: null },
     });
     if (!user) {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
     }
 
-    const { newPassword, confirmPassword } = updatePasswordDto;
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
+    if (!isPasswordValid) {
+      throw new BadRequestException('현재 비밀번호가 올바르지 않습니다.');
+    }
 
     if (newPassword !== confirmPassword) {
       throw new BadRequestException(
