@@ -79,8 +79,9 @@ export class UserController {
   @ApiBearerAuth()
   @ApiBody({ type: UpdatePasswordDto })
   @ApiResponse({ status: 200, description: '비밀번호 변경 성공' })
-  @ApiResponse({ status: 400, description: '비밀번호 확인 불일치' })
+  @ApiResponse({ status: 400, description: '현재 비밀번호 불일치' })
   @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @ApiResponse({ status: 422, description: '비밀번호와 비밀번호 확인 불일치' })
   @UseGuards(JwtAuthGuard)
   @Put('password')
   async updatePassword(
