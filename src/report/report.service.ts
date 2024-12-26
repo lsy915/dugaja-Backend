@@ -42,6 +42,7 @@ export class ReportService {
     .leftJoinAndSelect('report.user', 'user')
     .select([
       'report.id as id',
+      'post.id as postId',
       'post.title as title',
       'post.type as type',
       'report.reason as reason',
@@ -53,6 +54,7 @@ export class ReportService {
 
     return report.map((report) => ({
       id: report.id,
+      postID: report.PostId,
       title: report.title,
       type: report.type,
       reason: report.reason,
