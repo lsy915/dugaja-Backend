@@ -54,7 +54,7 @@ export class ReportService {
 
     return report.map((report) => ({
       id: report.id,
-      postID: report.PostId,
+      postID: report.postId,
       title: report.title,
       type: report.type,
       reason: report.reason,
