@@ -42,12 +42,18 @@ export class UserService {
       );
     }
 
-    // 이메일 중복 체크
     const existingUser = await this.userRepository.findOne({
       where: { email },
     });
     if (existingUser) {
       throw new ConflictException('이미 존재하는 이메일입니다.');
+    }
+
+    const existingUserByName = await this.userRepository.findOne({
+      where: { name },
+    });
+    if (existingUserByName) {
+      throw new ConflictException('이미 존재하는 이름입니다.');
     }
 
     // 비밀번호 암호화
@@ -96,6 +102,15 @@ export class UserService {
     });
     if (!user) {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
+    }
+    if (updateData.name) {
+      const existingUserByName = await this.userRepository.findOne({
+        where: { name: updateData.name },
+      });
+
+      if (existingUserByName && existingUserByName.id !== userId) {
+        throw new ConflictException('이미 존재하는 이름입니다.');
+      }
     }
 
     if (updateData.password) {
