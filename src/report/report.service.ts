@@ -58,7 +58,7 @@ export class ReportService {
       title: report.title,
       type: report.type,
       reason: report.reason,
-      name: report.namem
+      name: report.name
     }));
   }
 
