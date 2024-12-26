@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateNameDto } from './dto/update-name.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { User } from './entities/user.entity';
 import {
@@ -60,16 +60,16 @@ export class UserController {
     description: '로그인한 유저의 이름을 수정합니다.',
   })
   @ApiBearerAuth()
-  @ApiBody({ type: UpdateUserDto })
+  @ApiBody({ type: UpdateNameDto })
   @ApiResponse({ status: 200, description: '이름 수정 성공' })
   @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
   @UseGuards(JwtAuthGuard)
   @Put('name')
   async updateUser(
     @UserDecorator('id') userId: string,
-    @Body() updateUserDto: UpdateUserDto,
+    @Body() updateNameDto: UpdateNameDto,
   ): Promise<string> {
-    return this.userService.updateUser(userId, updateUserDto);
+    return this.userService.updateUser(userId, { name: updateNameDto.name });
   }
 
   @ApiOperation({
