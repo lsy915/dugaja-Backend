@@ -4,9 +4,10 @@ import { FriendController } from './friend.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Friend } from './entities/friend.entity';
 import { UserModule } from '../user/user.module';
+import { NotificationModule } from '@root/notification/notification.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Friend]), UserModule],
+  imports: [TypeOrmModule.forFeature([Friend]), UserModule, NotificationModule],
   controllers: [FriendController],
   providers: [FriendService],
   exports: [FriendService],

@@ -60,6 +60,14 @@ export class UserService {
     });
     return await this.userRepository.save(user);
   }
+  async findById(id: string): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('해당 ID의 유저를 찾을 수 없습니다.');
+    }
+    return user;
+  }
+
   async findByEmail(email: string): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { email, deletedAt: null },
