@@ -12,7 +12,7 @@ export class User extends BaseTimeEntity {
   @PrimaryColumn({ type: 'char', length: 36 })
   id: string = uuidv6();
 
-  @Column()
+  @Column({ unique: true })
   name: string;
 
   @Column({ unique: true })

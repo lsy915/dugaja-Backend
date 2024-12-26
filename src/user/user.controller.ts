@@ -49,7 +49,8 @@ export class UserController {
     status: 400,
     description: '잘못된 요청. (비밀번호 불일치 등)',
   })
-  @ApiResponse({ status: 409, description: '이미 존재하는 이메일.' })
+  @ApiResponse({ status: 409, description: '이미 존재하는 이메일입니다.' })
+  @ApiResponse({ status: 409, description: '이미 존재하는 이름입니다.' })
   @Post('signup')
   async signup(@Body() createUserDto: CreateUserDto): Promise<User> {
     return this.userService.create(createUserDto);
@@ -63,6 +64,7 @@ export class UserController {
   @ApiBody({ type: UpdateNameDto })
   @ApiResponse({ status: 200, description: '이름 수정 성공' })
   @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @ApiResponse({ status: 409, description: '이미 존재하는 이름' })
   @UseGuards(JwtAuthGuard)
   @Put('name')
   async updateUser(
