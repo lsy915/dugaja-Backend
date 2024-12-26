@@ -4,6 +4,7 @@ import { v6 as uuidv6 } from 'uuid';
 import { Bookmark } from '@root/bookmark/entity/bookmark.entity';
 import { Post } from '@root/post/entity/post.entity';
 import { Comment } from '@root/comment/entity/comment.entity';
+import { Report } from '@root/report/entity/report.entity';
 import { Friend } from '@root/friend/entities/friend.entity';
 
 @Entity('user')
@@ -31,6 +32,9 @@ export class User extends BaseTimeEntity {
 
   @OneToMany(() => Comment, (comment) => comment.user, { cascade: true })
   comments: Comment;
+
+  @OneToMany(() => Report, (report) => report.user)
+  reports: Report;
 
   @OneToMany(() => Friend, (friend) => friend.user, { cascade: true })
   friends: Friend[];

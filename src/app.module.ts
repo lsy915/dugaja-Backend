@@ -11,6 +11,8 @@ import { PostModule } from './post/post.module';
 import { FriendModule } from './friend/friend.module';
 import { CommentModule } from './comment/comment.module';
 import { NotificationModule } from './notification/notification.module';
+import { ReportModule } from './report/report.module';
+
 
 
 @Module({
@@ -28,6 +30,7 @@ import { NotificationModule } from './notification/notification.module';
     FriendModule,
     CommentModule,
     NotificationModule,
+    ReportModule,
   ],
   controllers: [AppController],
   providers: [AppService],

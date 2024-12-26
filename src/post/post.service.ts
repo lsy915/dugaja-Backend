@@ -40,7 +40,6 @@ export class PostService {
     .leftJoinAndSelect('post.comments', 'comment')
     .leftJoinAndSelect('post.user', 'user')
     .select(['post.id AS id, post.title AS title, user.name AS name, COUNT(comment.id) AS commentsCount'])
-    .where('post.type != :type', { type: 'report' })
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
     .getRawMany();
