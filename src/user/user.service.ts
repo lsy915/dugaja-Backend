@@ -10,7 +10,6 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { User } from './entities/user.entity';
 import * as bcrypt from 'bcrypt';
-import { UpdateNameDto } from './dto/update-name.dto';
 
 @Injectable()
 export class UserService {
@@ -168,6 +167,15 @@ export class UserService {
     if (!user) {
       throw new NotFoundException('유저를 찾을 수 없습니다.');
     }
+
+    const uniqueSuffix = `_deleted_${Date.now()}`;
+    const updatedName = `${user.name}${uniqueSuffix}`;
+    const updatedEmail = `${user.email}${uniqueSuffix}`;
+
+    await this.userRepository.update(userId, {
+      name: updatedName,
+      email: updatedEmail,
+    });
 
     await this.userRepository.softDelete(userId);
 
