@@ -34,7 +34,7 @@ export class UserController {
   @ApiBearerAuth()
   @ApiResponse({
     status: 200,
-    description: '유저 이름과 이메일 반환, 권한 반환 성공공',
+    description: '유저 이름과 이메일 반환, 권한 반환 성공',
   })
   @ApiResponse({ status: 401, description: 'JWT 인증 실패' })
   @UseGuards(JwtAuthGuard)
@@ -53,7 +53,7 @@ export class UserController {
     description: '잘못된 요청. (비밀번호 불일치 등)',
   })
   @ApiResponse({ status: 409, description: '이미 존재하는 이메일입니다.' })
-  @ApiResponse({ status: 409, description: '이미 존재하는 이름입니다.' })
+  @ApiResponse({ status: 422, description: '이미 존재하는 이름입니다.' })
   @Post('signup')
   async signup(@Body() createUserDto: CreateUserDto): Promise<User> {
     return this.userService.create(createUserDto);
