@@ -32,7 +32,10 @@ export class UserController {
     description: 'JWT 인증된 유저의 이름과 이메일을 반환합니다.',
   })
   @ApiBearerAuth()
-  @ApiResponse({ status: 200, description: '유저 이름과 이메일 반환 성공' })
+  @ApiResponse({
+    status: 200,
+    description: '유저 이름과 이메일 반환, 권한 반환 성공공',
+  })
   @ApiResponse({ status: 401, description: 'JWT 인증 실패' })
   @UseGuards(JwtAuthGuard)
   @Get('profile')
