@@ -41,3 +41,21 @@ export class ScheduleFailResponse {
   })
   error: string;
 }
+
+@ApiExtraModels()
+export class ScheduleNotFoundResponse {
+  @ApiProperty({
+    type: 'number', title: '실패 응답 값', description: '404',
+  })
+  statusCode: number;
+
+  @ApiProperty({
+    type: 'string', title: '실패 응답 값', description: '해당 정보를 찾을 수 없습니다.',
+  })
+  message: string;
+
+  @ApiProperty({
+    type: 'string', title: '실패 응답 값', description: 'NotFound',
+  })
+  error: string;
+}

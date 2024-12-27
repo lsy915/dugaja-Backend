@@ -27,7 +27,30 @@ export class StartInfoDto {
   @ApiProperty({ example: '늦지않기', description: '기타 사항' })
   etc: string;
 
-  @ApiProperty({ example: 'start', description: '출발 유형', enum: ['start', 'arrive'] })
+  @ApiProperty({ example: 'start', description: '출발/도착 설정', enum: ['start', 'arrive'] })
+  type: string;
+}
+
+export class ArriveInfoDto {
+  @ApiProperty({ example: 1, description: '도착 정보의 ID' })
+  id: number;
+
+  @ApiProperty({ example: '2024-12-27T15:00:00.000Z', description: '출발 날짜 및 시간' })
+  date: string;
+
+  @ApiProperty({ example: '서울 고속 버스 터미널', description: '출발지' })
+  start: string;
+
+  @ApiProperty({ example: '화정 고속 버스 터미널', description: '도착지' })
+  arrive: string;
+
+  @ApiProperty({ example: '고속 버스', description: '교통 수단' })
+  vehicle: string;
+
+  @ApiProperty({ example: '집으로 가즈아', description: '기타 사항' })
+  etc: string;
+
+  @ApiProperty({ example: 'arrive', description: '출발/도착 설정', enum: ['start', 'arrive'] })
   type: string;
 }
 
@@ -41,7 +64,21 @@ export class BucketItemDto {
   @ApiProperty({ example: false, description: '완료 여부' })
   checked: boolean;
 
-  @ApiProperty({ example: 'bucket', description: '유형', enum: ['bucket', 'check'] })
+  @ApiProperty({ example: 'bucket', description: '버킷/체크 설정', enum: ['bucket', 'check'] })
+  type: string;
+}
+
+export class CheckItemDto {
+  @ApiProperty({ example: 1, description: '체크 리스트 항목 ID' })
+  id: number;
+
+  @ApiProperty({ example: '보조배터리', description: '체크 리스트 내용' })
+  content: string;
+
+  @ApiProperty({ example: false, description: '완료 여부' })
+  checked: boolean;
+
+  @ApiProperty({ example: 'check', description: '버킷/체크 설정', enum: ['bucket', 'check'] })
   type: string;
 }
 
@@ -107,14 +144,14 @@ export class GetScheduleByIdResponseDto {
   @ApiProperty({ type: StartInfoDto, description: '출발 정보' })
   startInfo: StartInfoDto;
 
-  @ApiProperty({ type: StartInfoDto, description: '도착 정보' })
-  arriveInfo: StartInfoDto;
+  @ApiProperty({ type: ArriveInfoDto, description: '도착 정보' })
+  arriveInfo: ArriveInfoDto;
 
   @ApiProperty({ type: [BucketItemDto], description: '버킷 리스트' })
   bucketList: BucketItemDto[];
 
-  @ApiProperty({ type: [BucketItemDto], description: '체크 리스트' })
-  checkList: BucketItemDto[];
+  @ApiProperty({ type: [CheckItemDto], description: '체크 리스트' })
+  checkList: CheckItemDto[];
 
   @ApiProperty({ type: [FriendDto], description: '친구 리스트' })
   friendList: FriendDto[];
