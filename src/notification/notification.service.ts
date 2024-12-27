@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { NotificationGateway } from './notification.gateway';
 import { Repository } from 'typeorm';
 import { Notification } from './entities/notification.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -11,7 +10,6 @@ import { NotificationReadDto } from './dto/notification-read.dto';
 @Injectable()
 export class NotificationService {
   constructor(
-    private readonly notificationGateway: NotificationGateway,
     @InjectRepository(Notification)
     private readonly notificationRepository: Repository<Notification>,
     @InjectRepository(User)
@@ -20,7 +18,7 @@ export class NotificationService {
 
   async createAndSendNotification(
     createNotificationDto: CreateNotificationDto,
-  ): Promise<void> {
+  ): Promise<string> {
     const { userId, message, type } = createNotificationDto;
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
@@ -34,7 +32,7 @@ export class NotificationService {
     });
     await this.notificationRepository.save(notification);
 
-    this.notificationGateway.sendNotification(userId, message, type);
+    return '알림이 생성되었습니다.';
   }
 
   async getNotificationsByUser(userId: string): Promise<NotificationReadDto[]> {
