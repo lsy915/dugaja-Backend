@@ -11,6 +11,7 @@ import { User } from '@root/user/entities/user.entity';
 export enum NotificationType {
   FRIEND_REQUEST = 'friend_request',
   SCHEDULE_INVITE = 'schedule_invite',
+  SCHEDULE_DAY = 'schedule_day',
 }
 
 @Entity('notification')
@@ -22,9 +23,6 @@ export class Notification extends BaseTimeEntity {
   @JoinColumn({ name: 'userId' })
   user: User;
 
-  @Column({ type: 'char', length: 36 })
-  userId: string;
-
   @Column()
   message: string;
 
@@ -34,4 +32,7 @@ export class Notification extends BaseTimeEntity {
     default: NotificationType.FRIEND_REQUEST,
   })
   type: NotificationType;
+
+  @Column({ default: false })
+  isRead: boolean;
 }

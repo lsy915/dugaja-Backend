@@ -20,7 +20,8 @@ export class CreateNotificationDto {
     example: NotificationType.FRIEND_REQUEST,
   })
   @IsEnum(NotificationType, {
-    message: '알림 유형은 friend_request 또는 schedule_invite만 가능합니다.',
+    message:
+      '알림 유형은 friend_request, schedule_invite, 또는 schedule_start만 가능합니다.',
   })
   type: NotificationType;
 }
