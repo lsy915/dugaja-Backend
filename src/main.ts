@@ -24,6 +24,8 @@ async function bootstrap() {
 
   app.useLogger(app.get(CustomLoggerService));
 
+  const swaggerUrl = configService.get<string>('SWAGGER_URL');
+
   const config = new DocumentBuilder()
     .setTitle('Dogaja API')
     .setDescription('Dogaja API 문서')
@@ -32,7 +34,11 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api', app, document, {
+    swaggerOptions: {
+      url: swaggerUrl,
+    },
+  });
 
   await app.listen(port);
   console.log('Server Start');
