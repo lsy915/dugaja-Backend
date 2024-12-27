@@ -4,8 +4,10 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
+  ManyToMany,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
+import { Schedule } from '@root/schedule/entity/schedule.entity';
 import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
 
 @Entity('friend')
@@ -29,4 +31,7 @@ export class Friend extends BaseTimeEntity {
 
   @Column({ default: 'pending' })
   status: string;
+
+  @ManyToMany(() => Schedule, (schedule) => schedule.friends)
+  schedule: Schedule[];
 }

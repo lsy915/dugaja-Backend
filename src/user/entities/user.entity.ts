@@ -6,6 +6,7 @@ import { Post } from '@root/post/entity/post.entity';
 import { Comment } from '@root/comment/entity/comment.entity';
 import { Report } from '@root/report/entity/report.entity';
 import { Friend } from '@root/friend/entities/friend.entity';
+import { Schedule } from '@root/schedule/entity/schedule.entity';
 
 @Entity('user')
 export class User extends BaseTimeEntity {
@@ -41,4 +42,7 @@ export class User extends BaseTimeEntity {
 
   @OneToMany(() => Friend, (friend) => friend.friend, { cascade: true })
   friendRequests: Friend[];
+
+  @OneToMany(() => Schedule, (schedule) => schedule.user)
+  schedules: Schedule;
 }

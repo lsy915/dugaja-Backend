@@ -8,6 +8,9 @@ import { PostIMG } from '@root/post/entity/postImg.entity';
 import { Comment } from '@root/comment/entity/comment.entity';
 import { Report } from '@root/report/entity/report.entity';
 import { Friend } from '@root/friend/entities/friend.entity';
+import { Schedule } from '@root/schedule/entity/schedule.entity';
+import { ScheduleInfo } from '@root/schedule/entity/schedule_info.entity';
+import { ScheduleLists } from '@root/schedule/entity/schedule_lists.entity';
 
 export function getTypeOrmModule() {
   return TypeOrmModule.forRootAsync({
@@ -20,7 +23,7 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [User, Bookmark, Post, PostIMG, Comment, Friend, Notification, Report],
+      entities: [User, Bookmark, Post, PostIMG, Comment, Friend, Notification, Report, Schedule, ScheduleInfo, ScheduleLists],
       logging: true,
       synchronize: true,
     }),

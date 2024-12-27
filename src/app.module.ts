@@ -12,6 +12,7 @@ import { FriendModule } from './friend/friend.module';
 import { CommentModule } from './comment/comment.module';
 import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
+import { ScheduleModule } from './schedule/schedule.module';
 
 
 
@@ -31,6 +32,7 @@ import { ReportModule } from './report/report.module';
     CommentModule,
     NotificationModule,
     ReportModule,
+    ScheduleModule,
   ],
   controllers: [AppController],
   providers: [AppService],
