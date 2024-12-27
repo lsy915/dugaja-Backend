@@ -14,7 +14,7 @@ export class Post extends BaseTimeEntity {
   @Column()
   title: string;
 
-  @Column()
+  @Column({ type: 'text' })
   content: string;
   
   @Column({type: 'enum', enum: ['friend', 'ask', 'review', 'with'], default: 'friend' })
