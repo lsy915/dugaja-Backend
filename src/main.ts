@@ -6,8 +6,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { CustomLoggerService } from './common/logger.service';
 
 async function bootstrap() {
+  
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
-
+  
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3000;
 
@@ -24,8 +25,6 @@ async function bootstrap() {
 
   app.useLogger(app.get(CustomLoggerService));
 
-  const swaggerUrl = configService.get<string>('SWAGGER_URL');
-
   const config = new DocumentBuilder()
     .setTitle('Dogaja API')
     .setDescription('Dogaja API 문서')
@@ -34,13 +33,9 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document, {
-    swaggerOptions: {
-      url: swaggerUrl,
-    },
-  });
+  SwaggerModule.setup('api', app, document);
 
-  await app.listen(port);
+  app.listen(port);
   console.log('Server Start');
 }
 bootstrap();
