@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateNameDto } from './dto/update-name.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { User } from './entities/user.entity';
 import {
@@ -32,7 +32,10 @@ export class UserController {
     description: 'JWT 인증된 유저의 이름과 이메일을 반환합니다.',
   })
   @ApiBearerAuth()
-  @ApiResponse({ status: 200, description: '유저 이름과 이메일 반환 성공' })
+  @ApiResponse({
+    status: 200,
+    description: '유저 이름과 이메일 반환, 권한 반환 성공',
+  })
   @ApiResponse({ status: 401, description: 'JWT 인증 실패' })
   @UseGuards(JwtAuthGuard)
   @Get('profile')
@@ -49,7 +52,8 @@ export class UserController {
     status: 400,
     description: '잘못된 요청. (비밀번호 불일치 등)',
   })
-  @ApiResponse({ status: 409, description: '이미 존재하는 이메일.' })
+  @ApiResponse({ status: 409, description: '이미 존재하는 이메일입니다.' })
+  @ApiResponse({ status: 422, description: '이미 존재하는 이름입니다.' })
   @Post('signup')
   async signup(@Body() createUserDto: CreateUserDto): Promise<User> {
     return this.userService.create(createUserDto);
@@ -60,28 +64,29 @@ export class UserController {
     description: '로그인한 유저의 이름을 수정합니다.',
   })
   @ApiBearerAuth()
-  @ApiBody({ type: UpdateUserDto })
+  @ApiBody({ type: UpdateNameDto })
   @ApiResponse({ status: 200, description: '이름 수정 성공' })
   @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @ApiResponse({ status: 409, description: '이미 존재하는 이름' })
   @UseGuards(JwtAuthGuard)
   @Put('name')
   async updateUser(
     @UserDecorator('id') userId: string,
-    @Body() updateUserDto: UpdateUserDto,
+    @Body() updateNameDto: UpdateNameDto,
   ): Promise<string> {
-    return this.userService.updateUser(userId, updateUserDto);
+    return this.userService.updateUser(userId, { name: updateNameDto.name });
   }
 
   @ApiOperation({
     summary: '비밀번호 변경',
-    description:
-      '로그인한 유저의 이메일과 이름을 확인하고 비밀번호를 변경합니다.',
+    description: '현재 비밀번호를 확인하고 새 비밀번호를 설정합니다.',
   })
   @ApiBearerAuth()
   @ApiBody({ type: UpdatePasswordDto })
   @ApiResponse({ status: 200, description: '비밀번호 변경 성공' })
-  @ApiResponse({ status: 400, description: '비밀번호 확인 불일치' })
+  @ApiResponse({ status: 400, description: '현재 비밀번호 불일치' })
   @ApiResponse({ status: 404, description: '유저를 찾을 수 없음' })
+  @ApiResponse({ status: 422, description: '비밀번호와 비밀번호 확인 불일치' })
   @UseGuards(JwtAuthGuard)
   @Put('password')
   async updatePassword(

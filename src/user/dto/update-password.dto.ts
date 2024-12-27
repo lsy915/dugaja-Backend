@@ -3,15 +3,11 @@ import { IsNotEmpty, MinLength } from 'class-validator';
 
 export class UpdatePasswordDto {
   @ApiProperty({
-    description: '유저 이메일',
-    example: 'user@example.com',
+    description: '현재 비밀번호',
+    example: 'oldpassword123',
   })
-  @IsNotEmpty({ message: '이메일은 필수 입력값 입니다.' })
-  email: string;
-
-  @ApiProperty({ description: '유저 이름', example: '김길동' })
-  @IsNotEmpty({ message: '이름은 필수 입력값 입니다.' })
-  name: string;
+  @IsNotEmpty({ message: '현재 비밀번호는 필수 입력값 입니다.' })
+  currentPassword: string;
 
   @ApiProperty({
     description: '새 비밀번호',

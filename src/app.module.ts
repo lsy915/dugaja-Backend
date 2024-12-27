@@ -10,8 +10,10 @@ import { BookmarkModule } from './bookmark/bookmark.module';
 import { PostModule } from './post/post.module';
 import { FriendModule } from './friend/friend.module';
 import { CommentModule } from './comment/comment.module';
+import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
+
 
 
 @Module({
@@ -28,6 +30,7 @@ import { ScheduleModule } from './schedule/schedule.module';
     PostModule,
     FriendModule,
     CommentModule,
+    NotificationModule,
     ReportModule,
     ScheduleModule,
   ],

@@ -43,9 +43,24 @@ export class FriendController {
 
   @ApiOperation({
     summary: '친구 요청 보내기',
-    description: '친구의 이름을 입력하여 친구 요청을 보냅니다.',
+    description: `
+    친구의 이름을 입력하여 친구 요청을 보냅니다.
+    친구 요청이 성공적으로 전송되면 해당 사용자에게 "친구 요청 알림"이 전송됩니다.
+    알림 메시지는 "<요청자 이름>님으로부터 친구 요청이 도착했습니다." 형식으로 생성됩니다.
+  `,
   })
-  @ApiResponse({ status: 201, description: '친구 요청 전송 성공' })
+  @ApiResponse({
+    status: 201,
+    description: '친구 요청 전송 성공 및 친구 요청 알림 전송 완료',
+  })
+  @ApiResponse({
+    status: 404,
+    description: '요청 대상 친구를 찾을 수 없음',
+  })
+  @ApiResponse({
+    status: 400,
+    description: '이미 존재하는 친구 요청',
+  })
   @Post('request')
   async sendFriendRequest(
     @User('id') userId: string,
