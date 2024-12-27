@@ -172,7 +172,7 @@ export class AuthService {
 
       return user;
     } catch (error) {
-      console.error('Token Verification Error:', error.message); // 에러 로그
+      console.error('Token Verification Error:', error.message);
       if (error.name === 'TokenExpiredError') {
         throw new BadRequestException('토큰이 만료되었습니다.');
       }
