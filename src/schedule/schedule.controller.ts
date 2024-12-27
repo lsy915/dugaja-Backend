@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { ScheduleService } from "./schedule.service";
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { CreateScheduleSuccess, ScheduleFailResponse } from "./docs/Schedule.docs";
+import { CreateScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse } from "./docs/Schedule.docs";
 import { CreateScheduleRequestDto } from "./dto/scheduleRequest.dto";
 import { GetScheduleByIdResponseDto, GetScheduleResponseDto } from "./docs/ScheduleGet.Docs";
 
@@ -48,6 +48,7 @@ export class ScheduleController {
   })
   @ApiUnauthorizedResponse({
     description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
   })
   @Get()
   async getAllSchedule(@User() user: JwtPayload) {
@@ -64,6 +65,11 @@ export class ScheduleController {
   })
   @ApiUnauthorizedResponse({
     description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 일정을 찾을 수 없습니다.',
+    type: ScheduleNotFoundResponse,
   })
   @Get(':id')
   async getScheduleById(@Param('id') id: number, @User() user: JwtPayload) {
