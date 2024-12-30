@@ -11,7 +11,7 @@ import { User } from '@root/user/entities/user.entity';
 export enum NotificationType {
   FRIEND_REQUEST = 'friend_request',
   SCHEDULE_INVITE = 'schedule_invite',
-  SCHEDULE_DAY = 'schedule_day',
+  SCHEDULE_START = 'schedule_start',
 }
 
 @Entity('notification')

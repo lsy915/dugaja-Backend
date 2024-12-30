@@ -19,4 +19,10 @@ export class NotificationReadDto {
     example: NotificationType.FRIEND_REQUEST,
   })
   type: NotificationType;
+
+  @ApiProperty({
+    description: '알림 읽음 여부',
+    example: false,
+  })
+  isRead: boolean;
 }
