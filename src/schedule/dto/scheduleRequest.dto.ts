@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { CreateScheduleDto } from "./schedule.dto";
-import { CreateScheduleArriveDto, CreateScheduleStartDto } from "./schedule_info.dto";
+import { CreateScheduleDto, ScheduleReviewDto, UpdateScheduleDto } from "./schedule.dto";
+import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./schedule_info.dto";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto } from "./schedule_lists.dto";
 
 export class CreateScheduleRequestDto {
@@ -33,4 +33,21 @@ export class CreateScheduleRequestDto {
     example: ['1efc198f-3f19-63e0-a884-ad84b8963c69'],
   })
   friendDto?: string[];
+}
+
+export class UpdateScheduleRequestDto {
+  @ApiProperty({ type: UpdateScheduleDto })
+  scheduleDto: UpdateScheduleDto;
+
+  @ApiProperty({ type: UpdateScheduleStartDto })
+  startDto: UpdateScheduleStartDto;
+
+  @ApiProperty({ type: UpdateScheduleArriveDto })
+  arriveDto: UpdateScheduleArriveDto;
+
+  @ApiProperty({
+    type: ScheduleReviewDto,
+    required: false,
+  })
+  reviewDto?: ScheduleReviewDto;
 }

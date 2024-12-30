@@ -25,6 +25,54 @@ export class DeleteScheduleSuccess {
 }
 
 @ApiExtraModels()
+export class BucketScheduleSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '버킷리스트 추가 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class CheckScheduleSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '체크리스트 추가 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class UpdateScheduleListsSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '리스트 수정 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class UpdateScheduleListsisCheckedSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '리스트 활성화/비활성화 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class AddFriendsScheduleSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '친구 초대 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class DeleteFriendsScheduleSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '일정에서 친구 삭제 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
 export class ScheduleFailResponse {
   @ApiProperty({
     type: 'number', title: '실패 응답 값', description: '401',

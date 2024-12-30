@@ -40,3 +40,13 @@ export class CreateScheduleCheckDto {
   @IsNotEmpty()
   type: string;
 }
+
+export class UpdateScheduleListsDto {
+  @ApiProperty({
+    description: '내용 (버킷, 체크리스트)',
+    example: '근처 맛집 찾기 | 정신 챙기기'
+  })
+  @IsString()
+  @IsNotEmpty()
+  content: string;
+}

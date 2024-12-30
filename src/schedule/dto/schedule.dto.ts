@@ -19,18 +19,37 @@ export class CreateScheduleDto {
   location: string;
 }
 
+export class UpdateScheduleDto {
+  @ApiProperty({
+    description: '일정 제목',
+    example: '경복궁 여행'
+  })
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiProperty({
+    description: '지역',
+    example: '경복궁'
+  })
+  @IsString()
+  @IsNotEmpty()
+  location: string;
+}
+
 export class ScheduleReviewDto {
   @ApiProperty({
     description: '한줄 후기',
     example: '정말 재미써따.'
   })
   @IsString()
-  review: string;
+  review?: string;
+}
 
+export class AddFriendsInScheduleDto {
   @ApiProperty({
-    description: '사진',
-    example: 'http://~~'
+    type: [String],
+    example: ['1efc198f-3f19-63e0-a884-ad84b8963c69'],
   })
-  @IsString()
-  image: string;
+  friends: string[];
 }
