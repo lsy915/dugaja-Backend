@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param } from '@nestjs/common';
+import { Controller, Get, Patch, Param, Post } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import {
   ApiTags,
@@ -6,7 +6,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { Notification } from './entities/notification.entity';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { User } from '../auth/decorator/auth.decorator';
@@ -19,11 +18,15 @@ import { NotificationReadDto } from './dto/notification-read.dto';
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
 
-  @ApiOperation({ summary: '사용자가 받은 알림 조회(읽지않음)' })
+  @ApiOperation({
+    summary: '유저가 받은 알림 조회(읽지않음)',
+    description:
+      '유저가 읽지 않은 알림 목록을 조회합니다. isRead값이 false인 알림을 조회 합니다.',
+  })
   @ApiResponse({
     status: 200,
     description: '사용자가 받은 알림 조회 성공',
-    type: [Notification],
+    type: [NotificationReadDto],
   })
   @ApiResponse({
     status: 404,
@@ -36,6 +39,11 @@ export class NotificationController {
     return this.notificationService.getNotificationsByUser(userId);
   }
 
+  @ApiOperation({
+    summary: '알림 읽음 처리',
+    description:
+      '알림 id 기반으로 해당 알림을 읽음 상태로 변경합니다. 알림이 존재하면 해당 알림의 isRead 상태를 true로 업데이트 합니다.',
+  })
   @ApiResponse({
     status: 200,
     description: '알림 읽음 처리 성공',
@@ -50,5 +58,20 @@ export class NotificationController {
   @Patch(':id')
   async markAsRead(@Param('id') notificationId: number): Promise<string> {
     return this.notificationService.markAsRead(notificationId);
+  }
+
+  @ApiOperation({
+    summary: '일정 기반 알림 생성 (테스트용)',
+    description:
+      '이 api는 테스트용 실제 사용은 하지 않는 api입니다. 일정 정보에서 시작 날짜를 기준으로 7일 전, 3일 전, 1일 전에 해당하는 알림을 생성합니다.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: '일정 알림 생성 성공',
+  })
+  @Post('schedule')
+  async triggerScheduleNotifications(): Promise<{ message: string }> {
+    await this.notificationService.generateScheduleNotifications();
+    return { message: '일정 알림 생성 작업이 실행되었습니다.' };
   }
 }
