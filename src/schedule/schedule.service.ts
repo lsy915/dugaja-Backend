@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Schedule } from "./entity/schedule.entity";
 import { In, Repository } from "typeorm";
@@ -6,9 +6,12 @@ import { ScheduleInfo } from "./entity/schedule_info.entity";
 import { ScheduleLists } from "./entity/schedule_lists.entity";
 import { User } from "@root/user/entities/user.entity";
 import { Friend } from "@root/friend/entities/friend.entity";
-import { CreateScheduleDto } from "./dto/schedule.dto";
-import { CreateScheduleArriveDto, CreateScheduleStartDto } from "./dto/schedule_info.dto";
-import { CreateScheduleBucketDto, CreateScheduleCheckDto } from "./dto/schedule_lists.dto";
+import { CreateScheduleDto, ScheduleReviewDto, UpdateScheduleDto } from "./dto/schedule.dto";
+import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./dto/schedule_info.dto";
+import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
+import * as path from "path";
+import * as fs from 'fs';
+import { v6 as uuidv6 } from 'uuid';
 
 @Injectable()
 export class ScheduleService {
@@ -19,6 +22,32 @@ export class ScheduleService {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Friend) private readonly friendRepository: Repository<Friend>,
   ) {}
+
+  async checkAuth(userId: string, scheduleId: number) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
+    }
+
+    const schedule = await this.scheduleRepository.findOne({
+      where: { id: scheduleId },
+      relations: ['friends', 'user'],
+    });
+
+    if (!schedule) {
+      throw new NotFoundException('해당 일정을 찾을 수 없습니다.');
+    }
+
+    const isAuthorized = schedule.user.id === userId || schedule.friends.some(
+      (friend) => friend.friendId === userId || friend.userId === userId,
+    );
+
+    if (!isAuthorized) {
+      throw new UnauthorizedException('수정 권한이 없습니다.');
+    }
+
+    return schedule;
+  }
 
   async createSchedule(
     scheduleDto: CreateScheduleDto,
@@ -232,7 +261,196 @@ export class ScheduleService {
     };
   }
 
-  async updateSchedule() {}
+  async updateSchedule(
+    scheduleId: number,
+    userId: string,
+    scheduleDto: UpdateScheduleDto,
+    startDto: UpdateScheduleStartDto,
+    arriveDto: UpdateScheduleArriveDto,
+    reviewDto?: ScheduleReviewDto,
+    file?: Express.Multer.File,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
 
-  async deleteSchedule() {}
+    const startDate = new Date(startDto.date);
+    const arriveDate = new Date(arriveDto.date);
+    const period = `${startDate.toISOString().split('T')[0]}~${arriveDate.toISOString().split('T')[0]}`;
+
+    const updateSchedule = await this.scheduleRepository.update(scheduleId, { ...scheduleDto, period: period, ...reviewDto });
+    const updateScheduleStart = await this.infoRepository.update(
+      { schedule: schedule, type: 'start' }, { ...startDto }
+    );
+    const updateScheduleArrive = await this.infoRepository.update(
+      { schedule: schedule, type: 'arrive' }, { ...arriveDto }
+    );
+
+    if (file) {
+      const uuidFile = `${uuidv6()}-${file.originalname}`
+      const imagePath = `/upload/schedule/${uuidFile}`;
+      if (schedule.image) {
+        const deleteImagePath = path.join(__dirname, '..', '..', 'public', schedule.image);
+        try {
+          if (fs.existsSync(deleteImagePath)) {
+            await fs.promises.unlink(deleteImagePath);
+          }
+        } catch(e) {
+          console.error('이미지 삭제 중 오류 발생: ', e.message);
+        }
+      }
+      schedule.image = imagePath;
+      await this.scheduleRepository.save(schedule);
+    }
+
+    return { scheduleId: schedule.id, updateSchedule, updateScheduleStart, updateScheduleArrive };
+  }
+
+  async addBucket(
+    scheduleId: number,
+    userId: string,
+    bucketDto: CreateScheduleBucketDto,
+  ) {
+    // dto 바꾸기 싫어잉
+    if (bucketDto.type !== 'bucket') {
+      throw new BadRequestException('잘못된 타입 요청입니다. type값이 bucket인지 확인해주세요.');
+    }
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const bucket = this.listsRepository.create({ ...bucketDto, schedule: schedule });
+    return this.listsRepository.save(bucket);
+  }
+
+  async addCheck(
+    scheduleId: number,
+    userId: string,
+    checkDto: CreateScheduleCheckDto,
+  ) {
+    // dto 바꾸기 싫어잉
+    if (checkDto.type !== 'check') {
+      throw new BadRequestException('잘못된 타입 요청입니다. type값이 check인지 확인해주세요.');
+    }
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const check = this.listsRepository.create({ ...checkDto, schedule: schedule });
+    return this.listsRepository.save(check);
+  }
+
+  async updateLists(
+    listsId: number,
+    scheduleId: number,
+    userId: string,
+    listsDto: UpdateScheduleListsDto,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const list = await this.listsRepository.findOne({
+      where: { id: listsId }
+    });
+    if (!list) {
+      throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
+    }
+    await this.listsRepository.update(listsId, { ...listsDto });
+    const updatedLists = await this.listsRepository.findOne({ where: { id: listsId } });
+    return { updatedLists };
+  }
+
+  async checkedList(
+    listsId: number,
+    scheduleId: number,
+    userId: string,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const list = await this.listsRepository.findOne({
+      where: { id: listsId }
+    });
+    if (!list) {
+      throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
+    }
+    const changChecked = !list.checked;
+    await this.listsRepository.update(listsId, { checked: changChecked });
+    const updatedLists = await this.listsRepository.findOne({ where: { id: listsId } });
+    return { checked: updatedLists.checked };
+  }
+
+  async addFriendsInSchedule(
+    scheduleId: number,
+    userId: string,
+    friendIds: string[],
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const validFriends = await this.friendRepository.find({
+      where: [
+        { userId, friendId: In(friendIds), status: 'accepted' },
+        { userId: In(friendIds), friendId: userId, status: 'accepted' },
+      ],
+      relations: ['user', 'friend'],
+    });
+    if (validFriends.length !== friendIds.length) {
+      throw new UnauthorizedException('유효하지 않은 친구가 포함되어 있습니다.');
+    }
+    const alreadyInvited = schedule.friends.map((friend) => friend.id);
+    const newFriends = validFriends.filter(
+      (friend) => !alreadyInvited.includes(friend.id),
+    );
+    if (newFriends.length === 0) {
+      throw new UnauthorizedException('이미 초대된 친구(들)입니다.');
+    }
+    schedule.friends = [...schedule.friends, ...newFriends];
+    await this.scheduleRepository.save(schedule);
+
+    const addFriends = newFriends.map((friend) => {
+      const friendId = friend.userId === userId ? friend.friendId : friend.userId;
+      const friendName =
+        friend.userId === userId
+          ? friend.friend?.name
+          : friend.user?.name;
+  
+      return { friendId: friendId, friendName: friendName };
+    });
+
+    return { addFriends };
+  }
+
+  async deleteFriendInSchedule(
+    scheduleId: number,
+    userId: string,
+    friendId: string,
+  ) {
+    const schedule = await this.scheduleRepository.findOne({
+      where: { id: scheduleId},
+      relations: ['friends', 'user'],
+    });
+    if (!schedule) {
+      throw new NotFoundException('해당 일정을 찾을 수 없습니다.');
+    }
+    if (schedule.user.id !== userId) {
+      throw new UnauthorizedException('해당 일정의 작성자가 아닙니다.');
+    }
+
+    const friendToRemove = schedule.friends.find(
+      (friend) => friend.userId === friendId || friend.friendId === friendId,
+    );
+    if (!friendToRemove) {
+      throw new NotFoundException('해당 친구는 일정에 포함되어 있지 않습니다.');
+    }
+
+    schedule.friends = schedule.friends.filter(
+      (friend) => friend.id !== friendToRemove.id,
+    );
+    await this.scheduleRepository.save(schedule);
+
+    const deletedFriend = await this.userRepository.findOne({ where: { id: friendId } });
+    return { friendId: deletedFriend.id, friendName: deletedFriend.name };
+  }
+
+  async deleteSchedule(scheduleId: number, userId: string) {
+    const schedule = await this.scheduleRepository.findOne({
+      where: { id: scheduleId },
+      relations: ['user'],
+    });
+    if (!schedule) {
+      throw new NotFoundException('해당 일정을 찾을 수 없습니다.');
+    }
+    if (schedule.user.id !== userId) {
+      throw new UnauthorizedException('해당 일정의 작성자가 아닙니다.');
+    }
+    await this.scheduleRepository.softDelete(scheduleId);
+    return { scheduleId };
+  }
 }
