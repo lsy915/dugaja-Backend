@@ -11,6 +11,7 @@ import { Friend } from '@root/friend/entities/friend.entity';
 import { Schedule } from '@root/schedule/entity/schedule.entity';
 import { ScheduleInfo } from '@root/schedule/entity/schedule_info.entity';
 import { ScheduleLists } from '@root/schedule/entity/schedule_lists.entity';
+import { ScheduleLocation } from '@root/schedule/entity/schedule_location.entity';
 
 export function getTypeOrmModule() {
   return TypeOrmModule.forRootAsync({
@@ -23,7 +24,7 @@ export function getTypeOrmModule() {
       username: configService.get<string>('DB_USERNAME'),
       password: configService.get<string>('DB_PASSWORD'),
       database: configService.get<string>('DB_NAME'),
-      entities: [User, Bookmark, Post, PostIMG, Comment, Friend, Notification, Report, Schedule, ScheduleInfo, ScheduleLists],
+      entities: [User, Bookmark, Post, PostIMG, Comment, Friend, Notification, Report, Schedule, ScheduleInfo, ScheduleLists, ScheduleLocation],
       logging: true,
       synchronize: true,
     }),

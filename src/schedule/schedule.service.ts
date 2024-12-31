@@ -12,6 +12,8 @@ import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto
 import * as path from "path";
 import * as fs from 'fs';
 import { v6 as uuidv6 } from 'uuid';
+import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
+import { ScheduleLocation } from "./entity/schedule_location.entity";
 
 @Injectable()
 export class ScheduleService {
@@ -19,6 +21,7 @@ export class ScheduleService {
     @InjectRepository(Schedule) private readonly scheduleRepository: Repository<Schedule>,
     @InjectRepository(ScheduleInfo) private readonly infoRepository: Repository<ScheduleInfo>,
     @InjectRepository(ScheduleLists) private readonly listsRepository: Repository<ScheduleLists>,
+    @InjectRepository(ScheduleLocation) private readonly locationRepository: Repository<ScheduleLocation>,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Friend) private readonly friendRepository: Repository<Friend>,
   ) {}
@@ -117,11 +120,13 @@ export class ScheduleService {
     .leftJoinAndSelect('schedule.friends', 'friend')
     .leftJoin('user', 'friendUser', 'friend.friendId = friendUser.id OR friend.userId = friendUser.id')
     .leftJoinAndSelect('schedule.user', 'user')
+    .leftJoinAndSelect('schedule.locations', 'location')
     .select([
       'schedule.id as id',
       'schedule.title as title',
-      'schedule.location as location',
       'schedule.period as period',
+      'location.id as locationId',
+      'location.location as locationL',
       'friend.id as friendId',
       'friendUser.id as friendUserId',
       'friendUser.name as friendName',
@@ -141,11 +146,11 @@ export class ScheduleService {
         acc.push({
           id: schedule.id,
           title: schedule.title,
-          location: schedule.location,
           period: schedule.period,
           review: schedule.review,
           image: schedule.image,
           user: { id: schedule.userid, name: schedule.userName },
+          locations: [],
           friends: [],
         });
       }
@@ -162,6 +167,19 @@ export class ScheduleService {
               id: row.friendId,
               userId: row.friendUserId,
               name: row.friendName,
+            });
+          }
+          return acc;
+        }, []);
+
+        schedule.locations = schedules
+        .filter((row) => row.id === schedule.id && row.locationId !== null)
+        .reduce((acc, row) => {
+          const isDuplicate = acc.find((loc) => loc.id === row.locationId);
+          if (!isDuplicate) {
+            acc.push({
+              id: row.locationId,
+              location: row.locationL,
             });
           }
           return acc;
@@ -195,7 +213,6 @@ export class ScheduleService {
     .select([
       'schedule.id as id',
       'schedule.title as title',
-      'schedule.location as location',
       'schedule.period as period',
       'schedule.review as review',
       'schedule.image as image',
@@ -225,6 +242,9 @@ export class ScheduleService {
     const checkList = await this.listsRepository.find({
       where: { type: 'check', schedule: { id: scheduleId } }
     });
+    const locations = await this.locationRepository.find({
+      where: { schedule: { id: scheduleId } }
+    });
 
     const friends = await this.scheduleRepository
     .createQueryBuilder('schedule')
@@ -249,7 +269,6 @@ export class ScheduleService {
     return {
       id: schedule.id,
       title: schedule.title,
-      location: schedule.location,
       period: schedule.period,
       review: schedule.review,
       image: schedule.image,
@@ -257,7 +276,7 @@ export class ScheduleService {
         id: schedule.userid,
         name: schedule.userName,
       },
-      startInfo, arriveInfo, bucketList, checkList, friendList
+      startInfo, arriveInfo, bucketList, checkList, locations, friendList
     };
   }
 
@@ -382,6 +401,32 @@ export class ScheduleService {
     }
     await this.listsRepository.delete(listsId);
     return { listsId };
+  }
+
+  async addLocation(
+    scheduleId: number,
+    userId: string,
+    locationDto: CreateScheduleLocationDto,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+    const location = this.locationRepository.create({ ...locationDto, schedule: schedule });
+    return this.locationRepository.save(location);
+  }
+
+  async deleteLocation(
+    scheduleId: number,
+    locationId: number,
+    userId: string,
+  ) {
+    await this.checkAuth(userId, scheduleId);
+    const location = await this.locationRepository.findOne({
+      where: { id: locationId }
+    });
+    if (!location) {
+      throw new NotFoundException('해당 장소를 찾을 수 없습니다.');
+    }
+    await this.locationRepository.delete(locationId);
+    return { locationId };
   }
 
   async addFriendsInSchedule(
