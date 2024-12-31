@@ -19,15 +19,17 @@ export class PostService {
     if (!user) {
       throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
     } 
-   const post = this.postRepositoy.create({ ...dto, user: { id: userId } });
 
-   if(file) {
-    const images = file.map((file) => {
-      const image = new PostIMG();
-      image.image = `/upload/post/${file.filename}`;
-      image.posts = post;
-      return image;
-    });
+    const img = dto.content.includes('<img');
+    const post = this.postRepositoy.create({ ...dto, user: { id: userId }, img });
+
+    if(file) {
+      const images = file.map((file) => {
+        const image = new PostIMG();
+        image.image = `/upload/post/${file.filename}`;
+        image.posts = post;
+        return image;
+      });
     await this.postIMGRepository.save(images);
   }
 
@@ -39,7 +41,13 @@ export class PostService {
     .createQueryBuilder('post')
     .leftJoinAndSelect('post.comments', 'comment')
     .leftJoinAndSelect('post.user', 'user')
-    .select(['post.id AS id, post.title AS title, user.name AS name, COUNT(comment.id) AS commentsCount'])
+    .select([
+      'post.id AS id',
+      'post.title AS title',
+      'post.img as img',
+      'user.name AS name',
+      'COUNT(comment.id) AS commentsCount'
+    ])
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
     .getRawMany();
@@ -48,6 +56,7 @@ export class PostService {
       title: post.title,
       name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
+      img: post.img
     }));
   }
 
@@ -57,7 +66,12 @@ export class PostService {
     .createQueryBuilder('post')
     .leftJoinAndSelect('post.comments', 'comment')
     .leftJoinAndSelect('post.user', 'user')
-    .select(['post.id AS id, post.title AS title, user.name AS name, COUNT(comment.id) AS commentsCount'])
+    .select([
+      'post.id AS id',
+      'post.title AS title',
+      'user.name AS name',
+      'COUNT(comment.id) AS commentsCount',
+    ])
     .where('post.type = :type', { type })
     .groupBy('post.id')
     .orderBy('post.createdAt', 'DESC')
@@ -70,7 +84,6 @@ export class PostService {
     }));
   }
 
-  // 댓글 불러오는 API 따로 뺄걸
   async getPostById(postId: number) {
     const post = await this.postRepositoy
     .createQueryBuilder('post')
@@ -81,6 +94,7 @@ export class PostService {
       'post.id AS id',
       'post.title AS title',
       'post.content AS content',
+      'post.img as img',
       'puser.name AS name',
       'comment.id AS commentId',
       'comment.content AS commentContent',
@@ -94,7 +108,7 @@ export class PostService {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
     }
 
-    const { id: id, title: title, content: content, name: name } = post[0];
+    const { id: id, title: title, content: content, name: name, img: img } = post[0];
     const comment = post.map((row) => ({
       id: row.commentId,
       content: row.commentContent,
@@ -104,7 +118,7 @@ export class PostService {
         name: row.userName,
       },
     }));
-    return { id, title, content, name, comment };
+    return { id, title, content, name, img, comment };
   }
 
   async updatePost(
@@ -118,9 +132,13 @@ export class PostService {
       throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
     }
 
-    const post = await this.postRepositoy.findOne({ where: { id: postId, user: { id: userId } }});
+    const post = await this.postRepositoy.findOne({ where: { id: postId }, relations: ['user'] });
     if (!post) {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
+    }
+
+    if (post.user.id !== user.id) {
+      throw new UnauthorizedException('게시판을 수정할 권한이 없습니다.');
     }
 
     const deleteImage = await this.postIMGRepository.find({ where: { posts: { id: postId } } });
@@ -138,7 +156,8 @@ export class PostService {
       await this.postIMGRepository.save(newImages);
     }
 
-    const updatedPost = await this.postRepositoy.update(postId, dto);
+    const img = dto.content.includes('<img');
+    const updatedPost = await this.postRepositoy.update(postId, {...dto, img: img});
 
     return updatedPost;
   }
@@ -149,11 +168,16 @@ export class PostService {
       throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
     }
 
-    const post = await this.postRepositoy.findOne({ where: { id: postId, user: { id: userId } }});
+    const post = await this.postRepositoy.findOne({ where: { id: postId }, relations: ['user'] });
     if (!post) {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
     }
 
-    return this.postRepositoy.softDelete(postId);
+    if (user.admin === true || post.user.id === user.id) {
+      await this.postRepositoy.softDelete(postId);
+      return { postId };
+    } else {
+      throw new UnauthorizedException('게시판을 삭제할 권한이 없습니다.');
+    }
   }
 }
