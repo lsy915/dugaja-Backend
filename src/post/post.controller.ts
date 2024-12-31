@@ -1,11 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { PostService } from "./post.service";
 import { CreatePostDto, UpdatePostDto } from "./dto/post.dto";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, UpdatePostSuccess } from "./docs/Post.docs";
+import { CreatePostSuccess, DeletePostSuccess, PostFailResponse, PostNotFoundResponse, UpdatePostSuccess } from "./docs/Post.docs";
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { GetAskPostDto, GetFriendPostDto, GetPostByIdDto, GetPostDto, GetReviewPostDto, GetWithPostDto } from "./docs/PostGet.docs";
 
 @ApiTags('Post')
 @Controller('post')
@@ -38,6 +39,10 @@ export class PostController {
     summary: '전체 글 조회 API',
     description: '삭제 되지 않은 모든 글을 조회합니다.',
   })
+  @ApiOkResponse({
+    description: '전체 글 조회 성공',
+    type: [GetPostDto],
+  })
   @Get()
   async getAllPost() {
     return this.postService.getAllPost();
@@ -46,6 +51,10 @@ export class PostController {
   @ApiOperation({
     summary: '친구찾기 글 조회 API',
     description: '삭제 되지 않은 모든 친구찾기 글을 조회합니다.',
+  })
+  @ApiOkResponse({
+    description: '친구찾기 글 조회 성공',
+    type: [GetFriendPostDto],
   })
   @Get('friend')
   async getFriendPost() {
@@ -56,6 +65,10 @@ export class PostController {
     summary: '문의 글 조회 API',
     description: '삭제 되지 않은 모든 문의 글을 조회합니다.',
   })
+  @ApiOkResponse({
+    description: '문의 글 조회 성공',
+    type: [GetAskPostDto],
+  })
   @Get('ask')
   async getAskPost() {
     return this.postService.getPostByType('ask');
@@ -64,6 +77,10 @@ export class PostController {
   @ApiOperation({
     summary: '후기 글 조회 API',
     description: '삭제 되지 않은 모든 후기 글을 조회합니다.',
+  })
+  @ApiOkResponse({
+    description: '후기 글 조회 성공',
+    type: [GetReviewPostDto],
   })
   @Get('review')
   async getReviewPost() {
@@ -74,14 +91,46 @@ export class PostController {
     summary: '동행 글 조회 API',
     description: '삭제 되지 않은 모든 동행 글을 조회합니다.',
   })
+  @ApiOkResponse({
+    description: '동행 글 조회 성공',
+    type: [GetWithPostDto],
+  })
   @Get('with')
   async getWithPost() {
     return this.postService.getPostByType('with');
   }
 
   @ApiOperation({
+    summary: '내가 작성한 글 조회 API',
+    description: '자신이 작성한 글들을 조회합니다.',
+  })
+  @ApiOkResponse({
+    description: '자신이 작성한 글 조회 성공',
+    type: [GetPostDto],
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: PostFailResponse,
+  })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('my')
+  async getAllPostFromMe(@User() user: JwtPayload) {
+    const posts = await this.postService.getAllPostFromMe(user.id);
+    return { posts };
+  }
+
+  @ApiOperation({
     summary: '특정 글 조회 API',
     description: '삭제 되지 않은 특정 글을 조회합니다.',
+  })
+  @ApiOkResponse({
+    description: '특정 글 조회 성공',
+    type: [GetPostByIdDto],
+  })
+  @ApiNotFoundResponse({
+    description: '해당 게시판을 찾을 수 없습니다.',
+    type: PostNotFoundResponse,
   })
   @Get(':id')
   async getPostById(@Param('id') id: number) {
@@ -121,6 +170,10 @@ export class PostController {
   @ApiUnauthorizedResponse({
     description: '유효하지 않은 사용자 입니다.',
     type: PostFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 게시판을 찾을 수 없습니다.',
+    type: PostNotFoundResponse,
   })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
