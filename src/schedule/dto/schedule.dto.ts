@@ -9,14 +9,6 @@ export class CreateScheduleDto {
   @IsString()
   @IsNotEmpty()
   title: string;
-
-  @ApiProperty({
-    description: '지역',
-    example: '광화문'
-  })
-  @IsString()
-  @IsNotEmpty()
-  location: string;
 }
 
 export class UpdateScheduleDto {
@@ -27,14 +19,6 @@ export class UpdateScheduleDto {
   @IsString()
   @IsNotEmpty()
   title: string;
-
-  @ApiProperty({
-    description: '지역',
-    example: '경복궁'
-  })
-  @IsString()
-  @IsNotEmpty()
-  location: string;
 }
 
 export class ScheduleReviewDto {

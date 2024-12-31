@@ -65,6 +65,22 @@ export class DeleteScheduleListSuccess {
 }
 
 @ApiExtraModels()
+export class LocationScheduleSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '장소 추가 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
+export class DeleteScheduleLocationSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '장소 삭제 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
 export class AddFriendsScheduleSuccess {
   @ApiProperty({
     type: 'string', title: '성공 응답 값', description: '친구 초대 성공',

@@ -4,6 +4,7 @@ import { BaseTimeEntity } from "@root/common/entity/BaseTime.entity";
 import { ScheduleLists } from "./schedule_lists.entity";
 import { User } from "@root/user/entities/user.entity";
 import { Friend } from "@root/friend/entities/friend.entity";
+import { ScheduleLocation } from "./schedule_location.entity";
 
 @Entity()
 export class Schedule extends BaseTimeEntity {
@@ -15,9 +16,6 @@ export class Schedule extends BaseTimeEntity {
 
   @Column()
   period: string;
-
-  @Column()
-  location: string;
 
   @Column({ nullable: true })
   image: string;
@@ -33,6 +31,9 @@ export class Schedule extends BaseTimeEntity {
 
   @OneToMany(() => ScheduleLists, (lists) => lists.schedule)
   lists: ScheduleLists;
+
+  @OneToMany(() => ScheduleLocation, (location) => location.schedule)
+  locations: ScheduleLocation;
 
   @ManyToMany(() => Friend)
   @JoinTable()

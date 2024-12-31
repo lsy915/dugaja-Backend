@@ -3,11 +3,12 @@ import { ScheduleService } from "./schedule.service";
 import { ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { AddFriendsScheduleSuccess, BucketScheduleSuccess, CheckScheduleSuccess, CreateScheduleSuccess, DeleteFriendsScheduleSuccess, DeleteScheduleListSuccess, DeleteScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse, UpdateScheduleListsisCheckedSuccess, UpdateScheduleListsSuccess, UpdateScheduleSuccess } from "./docs/Schedule.docs";
+import { AddFriendsScheduleSuccess, BucketScheduleSuccess, CheckScheduleSuccess, CreateScheduleSuccess, DeleteFriendsScheduleSuccess, DeleteScheduleListSuccess, DeleteScheduleLocationSuccess, DeleteScheduleSuccess, LocationScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse, UpdateScheduleListsisCheckedSuccess, UpdateScheduleListsSuccess, UpdateScheduleSuccess } from "./docs/Schedule.docs";
 import { CreateScheduleRequestDto, UpdateScheduleRequestDto } from "./dto/scheduleRequest.dto";
 import { GetScheduleByIdResponseDto, GetScheduleResponseDto } from "./docs/ScheduleGet.Docs";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
 import { AddFriendsInScheduleDto } from "./dto/schedule.dto";
+import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
 
 @ApiTags('Schedule')
 @UseGuards(JwtAuthGuard)
@@ -243,6 +244,58 @@ export class ScheduleController {
   ) {
     const deletedList = await this.scheduleService.deleteList(listsId, scheduleId, user.id);
     return { message: '리스트 삭제 성공', deletedList };
+  }
+
+  @ApiOperation({
+    summary: '일정-장소 추가 API',
+    description: '장소를 추가합니다.(생성자/초대된 친구)',
+  })
+  @ApiOkResponse({
+    description: '장소 추가 성공',
+    type: LocationScheduleSuccess,
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 일정을 찾을 수 없습니다.',
+    type: ScheduleNotFoundResponse,
+  })
+  @Post(':scheduleId/location')
+  async addLocation(
+    @Param('scheduleId') scheduleId: number,
+    @User() user: JwtPayload,
+    @Body() dto: CreateScheduleLocationDto,
+  ) {
+    const location = await this.scheduleService.addLocation(scheduleId, user.id, dto);
+    return { message: '장소 추가 성공', location };
+  }
+
+  @ApiOperation({
+    summary: '일정-장소 삭제 API',
+    description: '장소를 삭제합니다.(생성자/초대된 친구)',
+  })
+  @ApiOkResponse({
+    description: '장소 삭제 성공',
+    type: DeleteScheduleLocationSuccess,
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 일정을 찾을 수 없습니다.',
+    type: ScheduleNotFoundResponse,
+  })
+  @Delete('location/:scheduleId/:locationId')
+  async deleteLocation(
+    @Param('scheduleId') scheduleId: number,
+    @Param('locationId') locationId: number,
+    @User() user: JwtPayload,
+  ) {
+    const location = await this.scheduleService.deleteLocation(scheduleId, locationId, user.id);
+    return { message: '장소 삭제 성공', location };
   }
 
   @ApiOperation({

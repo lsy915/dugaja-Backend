@@ -8,10 +8,11 @@ import { UserModule } from "@root/user/user.module";
 import { ScheduleController } from "./schedule.controller";
 import { ScheduleService } from "./schedule.service";
 import { Friend } from "@root/friend/entities/friend.entity";
+import { ScheduleLocation } from "./entity/schedule_location.entity";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Schedule, ScheduleInfo, ScheduleLists, Friend]),
+    TypeOrmModule.forFeature([Schedule, ScheduleInfo, ScheduleLists, Friend, ScheduleLocation]),
     AuthModule,
     UserModule,
   ],
