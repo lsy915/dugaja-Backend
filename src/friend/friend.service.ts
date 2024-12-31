@@ -12,6 +12,7 @@ import { ReceivedFriendRequestDto } from './dto/received-friend-request.dto';
 import { NotificationService } from '@root/notification/notification.service';
 import { CreateNotificationDto } from '@root/notification/dto/create-notification.dto';
 import { NotificationType } from '@root/notification/entities/notification.entity';
+import { User } from '@root/user/entities/user.entity';
 
 @Injectable()
 export class FriendService {
@@ -20,6 +21,8 @@ export class FriendService {
     private readonly friendRepository: Repository<Friend>,
     private readonly userService: UserService,
     private readonly notificationservice: NotificationService,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
   async getReceivedFriendRequests(
@@ -146,5 +149,39 @@ export class FriendService {
     await this.friendRepository.softRemove(friendRelation);
 
     return '친구가 성공적으로 삭제되었습니다.';
+  }
+
+  async searchUsers(
+    userId: string,
+    keyword: string,
+  ): Promise<{ id: string; name: string }[]> {
+    if (!keyword || keyword.trim().length === 0) {
+      throw new BadRequestException('검색 키워드는 비어 있을 수 없습니다.');
+    }
+
+    const users = await this.userRepository
+      .createQueryBuilder('user')
+      .leftJoin(
+        'friend',
+        'friend',
+        '(friend.userId = user.id AND friend.friendId = :userId) OR (friend.friendId = user.id AND friend.userId = :userId)',
+        { userId },
+      )
+      .where('user.name LIKE :keyword', { keyword: `%${keyword}%` })
+      .andWhere('(friend.id IS NULL)')
+      .andWhere('user.id != :userId', { userId })
+      .andWhere('user.deletedAt IS NULL')
+      .orderBy('user.name', 'ASC')
+      .take(10)
+      .getMany();
+
+    if (users.length === 0) {
+      throw new NotFoundException('조건에 맞는 사용자를 찾을 수 없습니다.');
+    }
+
+    return users.map((user) => ({
+      id: user.id,
+      name: user.name,
+    }));
   }
 }

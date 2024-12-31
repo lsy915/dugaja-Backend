@@ -129,6 +129,25 @@ export class NotificationService {
           type: NotificationType.SCHEDULE_START,
         });
       }
+
+      if (schedule.friends) {
+        for (const friend of schedule.friends) {
+          const friendId =
+            friend.userId === user.id ? friend.friendId : friend.userId;
+
+          const isFriendDuplicate = existingNotifications.some(
+            (n) => n.user.id === friendId && n.message === message,
+          );
+
+          if (!isFriendDuplicate) {
+            await this.createAndSendNotification({
+              userId: friendId,
+              message,
+              type: NotificationType.SCHEDULE_START,
+            });
+          }
+        }
+      }
     }
   }
 

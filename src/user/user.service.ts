@@ -36,7 +36,6 @@ export class UserService {
   async create(createUserDto: CreateUserDto): Promise<User> {
     const { email, name, password, confirmPassword } = createUserDto;
 
-    // 비밀번호와 비밀번호 재입력 검증
     if (password !== confirmPassword) {
       throw new BadRequestException(
         '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
@@ -57,10 +56,8 @@ export class UserService {
       throw new ConflictException('이미 존재하는 이름입니다.');
     }
 
-    // 비밀번호 암호화
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 유저 생성
     const user = this.userRepository.create({
       email,
       name,
@@ -96,7 +93,6 @@ export class UserService {
     return user;
   }
 
-  //유저 정보 수정
   async updateUser(userId: string, updateData: Partial<User>): Promise<string> {
     const user = await this.userRepository.findOne({
       where: { id: userId, deletedAt: null },
@@ -126,7 +122,6 @@ export class UserService {
     return '유저 정보가 성공적으로 수정되었습니다.';
   }
 
-  //비밀번호 변경
   async updatePassword(
     userId: string,
     updatePasswordDto: UpdatePasswordDto,
@@ -159,8 +154,6 @@ export class UserService {
 
     return '비밀번호가 성공적으로 변경되었습니다.';
   }
-
-  //회원 탈퇴
 
   async deleteUser(userId: string): Promise<string> {
     const user = await this.userRepository.findOne({ where: { id: userId } });

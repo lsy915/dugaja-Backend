@@ -6,6 +6,7 @@ import { User } from "@root/user/entities/user.entity";
 import { Friend } from "@root/friend/entities/friend.entity";
 import { ScheduleLocation } from "./schedule_location.entity";
 
+
 @Entity()
 export class Schedule extends BaseTimeEntity {
   @PrimaryGeneratedColumn()
