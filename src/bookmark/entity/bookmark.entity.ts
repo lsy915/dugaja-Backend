@@ -20,8 +20,9 @@ export class Bookmark extends BaseTimeEntity {
   @Column()
   longitude: string;
 
-  
-  // 유저랑 연결
+  @Column()
+  phone: string;
+
   @ManyToOne(() => User, (user) => user.bookmarks, { onDelete: 'CASCADE' })
   user: User;
   
