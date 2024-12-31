@@ -368,6 +368,22 @@ export class ScheduleService {
     return { checked: updatedLists.checked };
   }
 
+  async deleteList(
+    listsId: number,
+    scheduleId: number,
+    userId: string,
+  ) {
+    await this.checkAuth(userId, scheduleId);
+    const list = await this.listsRepository.findOne({
+      where: { id: listsId }
+    });
+    if (!list) {
+      throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
+    }
+    await this.listsRepository.delete(listsId);
+    return { listsId };
+  }
+
   async addFriendsInSchedule(
     scheduleId: number,
     userId: string,

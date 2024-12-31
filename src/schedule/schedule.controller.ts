@@ -3,7 +3,7 @@ import { ScheduleService } from "./schedule.service";
 import { ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
-import { AddFriendsScheduleSuccess, BucketScheduleSuccess, CheckScheduleSuccess, CreateScheduleSuccess, DeleteFriendsScheduleSuccess, DeleteScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse, UpdateScheduleListsisCheckedSuccess, UpdateScheduleListsSuccess, UpdateScheduleSuccess } from "./docs/Schedule.docs";
+import { AddFriendsScheduleSuccess, BucketScheduleSuccess, CheckScheduleSuccess, CreateScheduleSuccess, DeleteFriendsScheduleSuccess, DeleteScheduleListSuccess, DeleteScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse, UpdateScheduleListsisCheckedSuccess, UpdateScheduleListsSuccess, UpdateScheduleSuccess } from "./docs/Schedule.docs";
 import { CreateScheduleRequestDto, UpdateScheduleRequestDto } from "./dto/scheduleRequest.dto";
 import { GetScheduleByIdResponseDto, GetScheduleResponseDto } from "./docs/ScheduleGet.Docs";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
@@ -217,6 +217,32 @@ export class ScheduleController {
   ) {
     const isChecked = await this.scheduleService.checkedList(listsId, scheduleId, user.id);
     return { message: '활성화 여부', isChecked };
+  }
+
+  @ApiOperation({
+    summary: '일정-리스트 삭제 API',
+    description: '리스트를 삭제합니다.(생성자/초대된 친구)',
+  })
+  @ApiOkResponse({
+    description: '리스트 삭제 성공',
+    type: DeleteScheduleListSuccess,
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 일정을 찾을 수 없습니다.',
+    type: ScheduleNotFoundResponse,
+  })
+  @Delete(':scheduleId/:listsId')
+  async deleteList(
+    @Param('scheduleId') scheduleId: number,
+    @Param('listsId') listsId: number,
+    @User() user: JwtPayload,
+  ) {
+    const deletedList = await this.scheduleService.deleteList(listsId, scheduleId, user.id);
+    return { message: '리스트 삭제 성공', deletedList };
   }
 
   @ApiOperation({
