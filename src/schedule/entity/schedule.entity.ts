@@ -1,9 +1,17 @@
-import { Column, Entity, JoinTable, ManyToMany, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
-import { ScheduleInfo } from "./schedule_info.entity";
-import { BaseTimeEntity } from "@root/common/entity/BaseTime.entity";
-import { ScheduleLists } from "./schedule_lists.entity";
-import { User } from "@root/user/entities/user.entity";
-import { Friend } from "@root/friend/entities/friend.entity";
+import {
+  Column,
+  Entity,
+  JoinTable,
+  ManyToMany,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { ScheduleInfo } from './schedule_info.entity';
+import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
+import { ScheduleLists } from './schedule_lists.entity';
+import { User } from '@root/user/entities/user.entity';
+import { Friend } from '@root/friend/entities/friend.entity';
 
 @Entity()
 export class Schedule extends BaseTimeEntity {
@@ -15,9 +23,6 @@ export class Schedule extends BaseTimeEntity {
 
   @Column()
   period: string;
-
-  @Column()
-  location: string;
 
   @Column({ nullable: true })
   image: string;

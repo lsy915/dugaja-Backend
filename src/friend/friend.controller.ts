@@ -7,6 +7,7 @@ import {
   Body,
   UseGuards,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { FriendService } from './friend.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -17,6 +18,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { User } from '@root/auth/decorator/auth.decorator';
 import { ReceivedFriendRequestDto } from './dto/received-friend-request.dto';
@@ -129,5 +131,48 @@ export class FriendController {
     @Param('friendId') friendId: string,
   ): Promise<string> {
     return this.friendService.deleteFriend(userId, friendId);
+  }
+
+  @ApiOperation({
+    summary: '친구 검색 (자동완성)',
+    description: '닉네임 일부를 입력하여 친구가 아닌 유저를 검색합니다.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: '검색 성공',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: {
+            type: 'string',
+            example: '123e4567-e89b-12d3-a456-426614174000',
+          },
+          name: { type: 'string', example: '이희재' },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: '잘못된 요청 (검색 키워드 없음)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: '조건에 맞는 사용자가 없음',
+  })
+  @Get('search')
+  @ApiQuery({
+    name: 'keyword',
+    type: 'string',
+    description: '검색할 사용자 이름의 일부 또는 전체',
+    example: '이희',
+  })
+  async searchUsers(
+    @User('id') userId: string,
+    @Query('keyword') keyword: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return this.friendService.searchUsers(userId, keyword);
   }
 }
