@@ -126,7 +126,7 @@ export class PostController {
   @ApiBearerAuth()
   @Delete(':id')
   async deletePost(@Param('id') id: number, @User() user: JwtPayload) {
-    await this.postService.deletePost(id, user.id);
-    return { message: '게시물 삭제 성공' };
+    const post = await this.postService.deletePost(id, user.id);
+    return { message: '게시물 삭제 성공', post };
   }
 }

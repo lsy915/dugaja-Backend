@@ -93,15 +93,40 @@ export class FriendDto {
   name: string;
 }
 
+export class LocationDto {
+  @ApiProperty({ example: 1, description: '장소 ID' })
+  id: number;
+
+  @ApiProperty({ example: '서울뼈구이매운족발', description: '장소 명' })
+  location: string;
+}
+
+export class LocationByIdDto {
+  @ApiProperty({ example: 1, description: '장소 ID' })
+  id: number;
+
+  @ApiProperty({ example: '서울뼈구이매운족발', description: '장소 명' })
+  location: string;
+
+  @ApiProperty({ example: '서울 동대문구 전농동 602-9', description: '주소' })
+  address: string;
+
+  @ApiProperty({ example: '127.051278756793', description: '위도' })
+  latitude: string;
+
+  @ApiProperty({ example: '37.5850349055577', description: '경도' })
+  longitude: string;
+
+  @ApiProperty({ example: '02-965-5838', description: '전화번호' })
+  phone: string;
+}
+
 export class GetScheduleResponseDto {
   @ApiProperty({ example: 1, description: '일정 ID' })
   id: number;
 
   @ApiProperty({ example: '광화문 여행', description: '일정 제목' })
   title: string;
-
-  @ApiProperty({ example: '광화문', description: '일정 지역' })
-  location: string;
 
   @ApiProperty({ example: '2024-12-26~2024-12-28', description: '일정 기간' })
   period: string;
@@ -115,8 +140,11 @@ export class GetScheduleResponseDto {
   @ApiProperty({ type: CreatedByDto, description: '작성자 정보' })
   user: CreatedByDto;
 
+  @ApiProperty({ type: [LocationDto], description: '일정 지역' })
+  locations: LocationDto[];
+
   @ApiProperty({ type: [FriendDto], description: '친구 리스트' })
-  friendList: FriendDto[];
+  friends: FriendDto[];
 }
 
 export class GetScheduleByIdResponseDto {
@@ -125,9 +153,6 @@ export class GetScheduleByIdResponseDto {
 
   @ApiProperty({ example: '광화문 여행', description: '일정 제목' })
   title: string;
-
-  @ApiProperty({ example: '광화문', description: '일정 지역' })
-  location: string;
 
   @ApiProperty({ example: '2024-12-26~2024-12-28', description: '일정 기간' })
   period: string;
@@ -152,6 +177,9 @@ export class GetScheduleByIdResponseDto {
 
   @ApiProperty({ type: [CheckItemDto], description: '체크 리스트' })
   checkList: CheckItemDto[];
+
+  @ApiProperty({ type: [LocationByIdDto], description: '일정 지역 리스트' })
+  locations: LocationByIdDto[];
 
   @ApiProperty({ type: [FriendDto], description: '친구 리스트' })
   friendList: FriendDto[];

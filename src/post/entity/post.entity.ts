@@ -20,6 +20,9 @@ export class Post extends BaseTimeEntity {
   @Column({type: 'enum', enum: ['friend', 'ask', 'review', 'with'], default: 'friend' })
   type: string;
 
+  @Column({ default: false })
+  img: boolean;
+
   @OneToMany(() => PostIMG, (postIMG) => postIMG.posts, {
     cascade: true,
     eager: true,
