@@ -45,6 +45,8 @@ export class PostService {
       'post.id AS id',
       'post.title AS title',
       'post.img as img',
+      'post.type as type',
+      'user.id as userId',
       'user.name AS name',
       'COUNT(comment.id) AS commentsCount'
     ])
@@ -54,6 +56,8 @@ export class PostService {
     return post.map((post) => ({
       id: post.id,
       title: post.title,
+      type: post.type,
+      userId: post.userId,
       name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
       img: post.img
@@ -70,6 +74,8 @@ export class PostService {
       'post.id AS id',
       'post.title AS title',
       'post.img as img',
+      'post.type as type',
+      'user.id as userId',
       'user.name AS name',
       'COUNT(comment.id) AS commentsCount',
     ])
@@ -81,8 +87,39 @@ export class PostService {
       id: post.id,
       title: post.title,
       img: post.img,
+      userId: post.userId,
+      name: post.name,
+      type: post.type,
+      commentsCount: parseInt(post.commentsCount, 10),
+    }));
+  }
+
+  async getAllPostFromMe(userId: string) {
+    const posts = await this.postRepositoy
+    .createQueryBuilder('post')
+    .leftJoinAndSelect('post.comments', 'comment')
+    .leftJoinAndSelect('post.user', 'user')
+    .select([
+      'post.id AS id',
+      'post.title AS title',
+      'post.img as img',
+      'post.type as type',
+      'user.id as userId',
+      'user.name AS name',
+      'COUNT(comment.id) AS commentsCount'
+    ])
+    .where('user.id = :userId', { userId })
+    .groupBy('post.id')
+    .orderBy('post.createdAt', 'DESC')
+    .getRawMany();
+    return posts.map((post) => ({
+      id: post.id,
+      title: post.title,
+      type: post.type,
+      userId: post.userId,
       name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
+      img: post.img
     }));
   }
 
@@ -97,6 +134,8 @@ export class PostService {
       'post.title AS title',
       'post.content AS content',
       'post.img as img',
+      'post.type as type',
+      'puser.id as pId',
       'puser.name AS name',
       'comment.id AS commentId',
       'comment.content AS commentContent',
@@ -110,7 +149,7 @@ export class PostService {
       throw new NotFoundException('해당 게시판을 찾을 수 없습니다.');
     }
 
-    const { id: id, title: title, content: content, name: name, img: img } = post[0];
+    const { id: id, title: title, content: content, pId: pId, name: name, img: img, type: type } = post[0];
     const comment = post.map((row) => ({
       id: row.commentId,
       content: row.commentContent,
@@ -120,7 +159,7 @@ export class PostService {
         name: row.userName,
       },
     }));
-    return { id, title, content, name, img, comment };
+    return { id, title, content, pId, name, img, type, comment };
   }
 
   async updatePost(
