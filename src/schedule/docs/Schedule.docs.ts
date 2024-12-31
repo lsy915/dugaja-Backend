@@ -57,6 +57,14 @@ export class UpdateScheduleListsisCheckedSuccess {
 }
 
 @ApiExtraModels()
+export class DeleteScheduleListSuccess {
+  @ApiProperty({
+    type: 'string', title: '성공 응답 값', description: '리스트 삭제 성공',
+  })
+  message: string;
+}
+
+@ApiExtraModels()
 export class AddFriendsScheduleSuccess {
   @ApiProperty({
     type: 'string', title: '성공 응답 값', description: '친구 초대 성공',
