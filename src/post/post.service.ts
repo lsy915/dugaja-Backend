@@ -69,6 +69,7 @@ export class PostService {
     .select([
       'post.id AS id',
       'post.title AS title',
+      'post.img as img',
       'user.name AS name',
       'COUNT(comment.id) AS commentsCount',
     ])
@@ -79,6 +80,7 @@ export class PostService {
     return post.map((post) => ({
       id: post.id,
       title: post.title,
+      img: post.img,
       name: post.name,
       commentsCount: parseInt(post.commentsCount, 10),
     }));
