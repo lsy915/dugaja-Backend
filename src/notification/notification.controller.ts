@@ -69,7 +69,7 @@ export class NotificationController {
     status: 201,
     description: '일정 알림 생성 성공',
   })
-  @Post('schedule')
+  @Post('test')
   async triggerScheduleNotifications(): Promise<{ message: string }> {
     await this.notificationService.generateScheduleNotifications();
     return { message: '일정 알림 생성 작업이 실행되었습니다.' };
