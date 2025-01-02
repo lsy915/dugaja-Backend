@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { join } from "path";
 import * as xlsx from 'xlsx';
@@ -42,7 +42,7 @@ export class SearchService {
 
       return rawData;
     } catch(e) {
-      throw new Error('데이터를 불러오는데 실패했습니다.');
+      throw new InternalServerErrorException('예기치 못한 오류가 발생했습니다. 다시 한번 실행해 주십시오.');
     }
   }
 
@@ -62,10 +62,40 @@ export class SearchService {
   async GetSearchResult(keyword: string) {
     const rawData = await this.GetInfo(keyword);
 
-    const weatherData = rawData.CITYDATA.WEATHER_STTS;
-    if (!weatherData) {
-      throw new NotFoundException('날씨 데이터를 찾지 못 했습니다.');
-    }
-    return weatherData;
+    const nameData = rawData.CITYDATA.LIVE_PPLTN_STTS[0].AREA_NM;
+    const congestionLV = rawData.CITYDATA.LIVE_PPLTN_STTS[0].AREA_CONGEST_LVL;
+    const congestionMSG = rawData.CITYDATA.LIVE_PPLTN_STTS[0].AREA_CONGEST_MSG;
+    
+    // 날씨
+    const weatherTime = rawData.CITYDATA.WEATHER_STTS[0].WEATHER_TIME;
+    const temp = rawData.CITYDATA.WEATHER_STTS[0].TEMP;
+    const sensibleTemp = rawData.CITYDATA.WEATHER_STTS[0].SENSIBLE_TEMP;
+    const pcpMSG = rawData.CITYDATA.WEATHER_STTS[0].PCP_MSG;
+    const UVLV = rawData.CITYDATA.WEATHER_STTS[0].UV_INDEX_LVL;
+    const UVIndex = rawData.CITYDATA.WEATHER_STTS[0].UV_INDEX;
+    const UVMSG = rawData.CITYDATA.WEATHER_STTS[0].UV_MSG;
+    const pm10 = rawData.CITYDATA.WEATHER_STTS[0].PM10;
+    const pm10MSG = rawData.CITYDATA.WEATHER_STTS[0].PM10_INDEX;
+    const pm25 = rawData.CITYDATA.WEATHER_STTS[0].PM25;
+    const pm25MSG = rawData.CITYDATA.WEATHER_STTS[0].PM25_INDEX;
+    const airMSG = rawData.CITYDATA.WEATHER_STTS[0].AIR_MSG;
+
+    return {
+      nameData,
+      congestionLV,
+      congestionMSG,
+      weatherTime,
+      temp,
+      sensibleTemp,
+      pcpMSG,
+      UVLV,
+      UVIndex,
+      UVMSG,
+      pm10,
+      pm10MSG,
+      pm25,
+      pm25MSG,
+      airMSG,
+    };
   }
 }
