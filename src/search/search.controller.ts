@@ -24,7 +24,7 @@ export class SearchController {
 
   @ApiOperation({
     summary: '주요 지역 검색 결과 API',
-    description: '검색된 주요 지역의 (Test - 우선 날씨만) 정보를 반환합니다. | 예상 시간 30초 | (주의! 정확한 장소 명을 입력해야합니다. 광화문X 광화문·덕수궁O)',
+    description: '검색된 주요 지역의 정보를 반환합니다. (주의! 정확한 장소 명을 입력해야합니다. 광화문X 광화문·덕수궁O)',
   })
   @Get('result')
   async GetSearchResult(@Query('keyword') keyword: string) {
