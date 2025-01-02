@@ -7,6 +7,7 @@ import { Comment } from '@root/comment/entity/comment.entity';
 import { Report } from '@root/report/entity/report.entity';
 import { Friend } from '@root/friend/entities/friend.entity';
 import { Schedule } from '@root/schedule/entity/schedule.entity';
+import { ChatRoom } from '@root/chat/entities/chat-room.entity';
 
 @Entity('user')
 export class User extends BaseTimeEntity {
@@ -45,4 +46,7 @@ export class User extends BaseTimeEntity {
 
   @OneToMany(() => Schedule, (schedule) => schedule.user)
   schedules: Schedule;
+
+  @OneToMany(() => ChatRoom, (chatRoom) => chatRoom.user)
+  chatRooms: ChatRoom[];
 }

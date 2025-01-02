@@ -13,8 +13,7 @@ import { CommentModule } from './comment/comment.module';
 import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
-
-
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -33,6 +32,7 @@ import { ScheduleModule } from './schedule/schedule.module';
     NotificationModule,
     ReportModule,
     ScheduleModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],
