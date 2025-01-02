@@ -13,6 +13,7 @@ import { CommentModule } from './comment/comment.module';
 import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
+import { SearchModule } from './search/search.module';
 
 
 
@@ -33,6 +34,7 @@ import { ScheduleModule } from './schedule/schedule.module';
     NotificationModule,
     ReportModule,
     ScheduleModule,
+    SearchModule,
   ],
   controllers: [AppController],
   providers: [AppService],
