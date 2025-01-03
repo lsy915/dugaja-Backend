@@ -1,7 +1,8 @@
 import { Controller, Get, Query } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiBearerAuth, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { SearchService } from "./search.service";
-import { GetSearchDto } from "./docs/Search.docs";
+import { GetSearchDto, SearchBadRequestResponse, SearchInternalServerErrorResponse } from "./docs/Search.docs";
+import { GetSearchResultDto } from "./docs/SearchGet.Docs";
 
 @ApiTags('Search')
 @ApiBearerAuth()
@@ -25,6 +26,18 @@ export class SearchController {
   @ApiOperation({
     summary: '주요 지역 검색 결과 API',
     description: '검색된 주요 지역의 정보를 반환합니다. (주의! 정확한 장소 명을 입력해야합니다. 광화문X 광화문·덕수궁O)',
+  })
+  @ApiOkResponse({
+    description: '조회 성공',
+    type: GetSearchResultDto,
+  })
+  @ApiBadRequestResponse({
+    description: '잘못된 키워드',
+    type: SearchBadRequestResponse,
+  })
+  @ApiInternalServerErrorResponse({
+    description: '연결 실패 오류',
+    type: SearchInternalServerErrorResponse,
   })
   @Get('result')
   async GetSearchResult(@Query('keyword') keyword: string) {
