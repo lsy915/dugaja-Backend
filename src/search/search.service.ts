@@ -35,7 +35,7 @@ export class SearchService {
     if (!keyword) {
       throw new BadRequestException('잘못된 검색 결과 입니다.');
     }
-    const apiUrl = `http://openapi.seoul.go.kr:8088/${this.apiKey}/json/citydata/1/5/${keyword}`
+    const apiUrl = `http://openapi.seoul.go.kr:8088/${this.apiKey}/json/citydata/1/1/${keyword}`
     try {
       const response = await firstValueFrom(this.httpService.get(apiUrl));
       const rawData = response.data;
@@ -80,6 +80,9 @@ export class SearchService {
     const pm25MSG = rawData.CITYDATA.WEATHER_STTS[0].PM25_INDEX;
     const airMSG = rawData.CITYDATA.WEATHER_STTS[0].AIR_MSG;
 
+    // 문화행사 리스트
+    const events = rawData.CITYDATA.EVENT_STTS;
+
     return {
       nameData,
       congestionLV,
@@ -96,6 +99,7 @@ export class SearchService {
       pm25,
       pm25MSG,
       airMSG,
+      events,
     };
   }
 }
