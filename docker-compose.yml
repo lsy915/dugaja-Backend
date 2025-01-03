@@ -9,35 +9,36 @@ services:
     env_file:
       - .env
     environment:
-      DB_HOST: db
+      # DB_HOST: db
+      DB_HOST: ${DB_HOST}
       DB_PORT: ${DB_PORT}
       DB_USER: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
-    depends_on: # []
-      db:
-        condition: service_healthy
+    depends_on: []
+      # db:
+      #   condition: service_healthy
 
-  db:
-    image: mysql:8
-    container_name: my_database_container
-    ports:
-      - "3307:${DB_PORT}" # 외부 -> 내부
-      # - "${DB_PORT}:${DB_PORT}"
-    env_file:
-      - .env
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: user
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - db_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
+#   db:
+#     image: mysql:8
+#     container_name: my_database_container
+#     ports:
+#       # - "3307:${DB_PORT}" # 외부 -> 내부
+#       - "${DB_PORT}:${DB_PORT}"
+#     env_file:
+#       - .env
+#     environment:
+#       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+#       MYSQL_DATABASE: ${DB_NAME}
+#       MYSQL_USER: user
+#       MYSQL_PASSWORD: ${DB_PASSWORD}
+#     volumes:
+#       - db_data:/var/lib/mysql
+#     healthcheck:
+#       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 3
 
-volumes:
-  db_data:
+# volumes:
+#   db_data:
