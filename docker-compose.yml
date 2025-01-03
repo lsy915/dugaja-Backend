@@ -8,6 +8,9 @@ services:
       - "${PORT}:${PORT}" # 외부 -> 내부
     env_file:
       - .env
+    volumes:
+      - .:/usr/src/app # 호스트 디렉토리를 컨테이너에 마운트
+      - /usr/src/app/node_modules
     environment:
       # DB_HOST: db
       DB_HOST: ${DB_HOST}
