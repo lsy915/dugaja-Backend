@@ -42,15 +42,11 @@ export class ChatService {
 
   async joinRoom(
     roomId: number,
-    userId: string,
+    adminId: string,
   ): Promise<{ room: ChatRoom; messages: any[] }> {
-    const room = await this.getChatRoomById(roomId);
+    const room = await this.getRoomByIdAndAdmin(roomId, adminId);
 
     if (!room) {
-      throw new Error('해당 채팅방이 존재하지 않습니다.');
-    }
-
-    if (room.admin?.id !== userId && room.user.id !== userId) {
       throw new Error('해당 채팅방에 접근할 권한이 없습니다.');
     }
 
@@ -59,9 +55,15 @@ export class ChatService {
     return { room, messages };
   }
 
-  async getChatRoomById(roomId: number): Promise<ChatRoom | null> {
+  async getRoomByIdAndAdmin(
+    roomId: number,
+    adminId: string,
+  ): Promise<ChatRoom | null> {
     return await this.chatRoomRepository.findOne({
-      where: { id: roomId },
+      where: {
+        id: roomId,
+        admin: { id: adminId },
+      },
       relations: ['user', 'admin', 'messages'],
     });
   }
@@ -123,11 +125,7 @@ export class ChatService {
 
     return chatRooms.map((room) => ({
       roomId: room.id,
-      userName: room.user.name,
-      adminName: room.admin?.name || '미배정',
-      createdAt: room.createdAt,
-      recentMessage:
-        room.messages?.[room.messages.length - 1]?.content || 'No messages yet',
+      roomName: `${room.user.name}님의 상담채팅팅`,
     }));
   }
 }

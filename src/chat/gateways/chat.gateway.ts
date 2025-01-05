@@ -90,6 +90,7 @@ export class ChatGateway
 
       client.join(`room-${room.id}`);
       client.emit('roomMessages', messages);
+
       if (user.admin) {
         const enterMessage = `관리자 ${user.name}님이 상담채팅에 입장했습니다.`;
         this.server.to(`room-${room.id}`).emit('message', {
