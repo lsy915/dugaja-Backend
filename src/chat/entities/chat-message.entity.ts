@@ -1,18 +1,21 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne } from 'typeorm';
-import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { User } from '@root/user/entities/user.entity';
 import { ChatRoom } from './chat-room.entity';
+import { BaseTimeEntity } from '@root/common/entity/BaseTime.entity';
 
 @Entity('chat_message')
 export class ChatMessage extends BaseTimeEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
-  sender: string;
+  @Column('text')
+  content: string;
 
-  @Column()
-  message: string;
+  @ManyToOne(() => User, { nullable: false })
+  sender: User;
 
-  @ManyToOne(() => ChatRoom, (room) => room.messages)
-  room: ChatRoom;
+  @ManyToOne(() => ChatRoom, (chatRoom) => chatRoom.messages, {
+    nullable: false,
+  })
+  chatRoom: ChatRoom;
 }

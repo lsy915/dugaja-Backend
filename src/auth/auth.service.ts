@@ -43,7 +43,12 @@ export class AuthService {
   async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
     const { email, password } = loginDto;
     const user = await this.validateUser(email, password);
-    const payload = { id: user.id, email: user.email, admin: user.admin };
+    const payload = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      admin: user.admin,
+    };
     const accessToken = this.jwtService.sign(payload);
     return { accessToken };
   }
@@ -56,7 +61,12 @@ export class AuthService {
       throw new ForbiddenException('관리자 권한이 없습니다.');
     }
 
-    const payload = { id: user.id, email: user.email, admin: user.admin };
+    const payload = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      admin: user.admin,
+    };
     const accessToken = this.jwtService.sign(payload);
     return { accessToken };
   }

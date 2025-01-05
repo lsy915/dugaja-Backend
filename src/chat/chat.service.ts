@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ChatRoom } from './entities/chat-room.entity';
@@ -10,128 +10,124 @@ export class ChatService {
     @InjectRepository(ChatRoom)
     private readonly chatRoomRepository: Repository<ChatRoom>,
     @InjectRepository(ChatMessage)
-    private readonly chatMessageRepository: Repository<ChatMessage>,
+    private readonly messageRepository: Repository<ChatMessage>,
   ) {}
 
-  /**
-   * 1:1 채팅방 생성 또는 기존 채팅방 반환
-   * @param userId 사용자 ID
-   * @returns 생성된 채팅방 또는 기존 채팅방
-   */
-  async createOrGetRoom(userId: string): Promise<ChatRoom> {
-    // 기존 채팅방 조회
+  async getOrCreateRoom(userId: string): Promise<ChatRoom> {
+    console.log('[DEBUG] getOrCreateRoom - User ID:', userId);
+
     let room = await this.chatRoomRepository.findOne({
       where: { user: { id: userId } },
+      relations: ['user', 'admin', 'messages'],
     });
 
-    // 채팅방이 없으면 새로 생성
     if (!room) {
+      console.log(
+        '[DEBUG] Room not found. Creating new room for User:',
+        userId,
+      );
+
       room = this.chatRoomRepository.create({
         user: { id: userId },
-        userName: '1:1 Chat with Admin', // 기본 채팅방 이름
       });
-      await this.chatRoomRepository.save(room);
+      room = await this.chatRoomRepository.save(room);
+
+      console.log('[DEBUG] New Room Created:', room);
+    } else {
+      console.log('[DEBUG] Room Found:', room);
     }
 
     return room;
   }
 
-  /**
-   * 사용자용 채팅방 조회
-   * @param userId 사용자 ID
-   * @returns 사용자가 생성한 채팅방 목록
-   */
-  async getAllRooms(userId: string): Promise<ChatRoom[]> {
-    return this.chatRoomRepository.find({
-      where: { user: { id: userId } }, // 특정 사용자가 생성한 채팅방만 조회
-      relations: ['messages'], // 메시지 관계 포함
+  async joinRoom(
+    roomId: number,
+    userId: string,
+  ): Promise<{ room: ChatRoom; messages: any[] }> {
+    const room = await this.getChatRoomById(roomId);
+
+    if (!room) {
+      throw new Error('해당 채팅방이 존재하지 않습니다.');
+    }
+
+    if (room.admin?.id !== userId && room.user.id !== userId) {
+      throw new Error('해당 채팅방에 접근할 권한이 없습니다.');
+    }
+
+    const messages = await this.getMessagesByChatRoom(roomId);
+
+    return { room, messages };
+  }
+
+  async getChatRoomById(roomId: number): Promise<ChatRoom | null> {
+    return await this.chatRoomRepository.findOne({
+      where: { id: roomId },
+      relations: ['user', 'admin', 'messages'],
     });
   }
 
-  /**
-   * 관리자용 채팅방 조회
-   * @returns 모든 채팅방 목록
-   */
-  async getAllRoomsForAdmin(): Promise<ChatRoom[]> {
-    return this.chatRoomRepository.find({
-      relations: ['messages'], // 메시지 관계 포함
+  async getMessagesByChatRoom(roomId: number): Promise<any[]> {
+    const messages = await this.messageRepository.find({
+      where: { chatRoom: { id: roomId } },
+      relations: ['sender'],
     });
+
+    return messages.map((message) => ({
+      messageId: message.id,
+      content: message.content,
+      senderName: message.sender.name,
+    }));
   }
 
-  /**
-   * 메시지 저장
-   * @param roomId 채팅방 ID
-   * @param userId 사용자 ID
-   * @param sender 메시지 보낸 사람
-   * @param message 메시지 내용
-   * @returns 저장된 메시지
-   */
   async saveMessage(
     roomId: number,
     userId: string,
-    sender: string,
-    message: string,
+    content: string,
   ): Promise<ChatMessage> {
-    // 채팅방 존재 확인 및 권한 검증
-    const room = await this.chatRoomRepository.findOne({
-      where: { id: roomId, user: { id: userId } },
-    });
-    if (!room) {
-      throw new NotFoundException(
-        `${roomId}번 채팅방을 찾을 수 없거나 접근 권한이 없습니다.`,
-      );
-    }
-
-    // 메시지 생성 및 저장
-    const chatMessage = this.chatMessageRepository.create({
-      room,
-      sender,
-      message,
-    });
-    return this.chatMessageRepository.save(chatMessage);
-  }
-
-  /**
-   * 사용자용 메시지 조회
-   * @param roomId 채팅방 ID
-   * @param userId 사용자 ID
-   * @returns 특정 채팅방의 메시지 목록
-   */
-  async getMessages(roomId: number, userId: string): Promise<ChatMessage[]> {
-    // 채팅방 존재 확인 및 권한 검증
-    const room = await this.chatRoomRepository.findOne({
-      where: { id: roomId, user: { id: userId } },
-    });
-    if (!room) {
-      throw new NotFoundException(
-        `${roomId}번 채팅방을 찾을 수 없거나 접근 권한이 없습니다.`,
-      );
-    }
-
-    // 메시지 조회
-    return this.chatMessageRepository.find({
-      where: { room: { id: roomId } },
-      order: { createdAt: 'ASC' }, // 생성 시간 순서 정렬
-    });
-  }
-
-  /**
-   * 관리자용 메시지 조회
-   * @param roomId 채팅방 ID
-   * @returns 특정 채팅방의 모든 메시지 목록
-   */
-  async getMessagesForAdmin(roomId: number): Promise<ChatMessage[]> {
+    console.log('[DEBUG] saveMessage Input:', { roomId, userId, content });
     const room = await this.chatRoomRepository.findOne({
       where: { id: roomId },
+      relations: ['user', 'admin'],
     });
+
     if (!room) {
-      throw new NotFoundException(`${roomId}번 채팅방을 찾을 수 없습니다.`);
+      console.error('[ERROR] Room not found:', roomId);
+      throw new Error(`채팅방 ID ${roomId}이(가) 존재하지 않습니다.`);
     }
 
-    // 메시지 조회
-    return this.chatMessageRepository.find({
-      where: { room: { id: roomId } },
-      order: { createdAt: 'ASC' }, // 생성 시간 순서 정렬
+    if (
+      room.user.id !== userId &&
+      room.admin?.id !== userId &&
+      room.admin !== null
+    ) {
+      console.error('[ERROR] Unauthorized user for this room:', {
+        userId,
+        room,
+      });
+      throw new Error('해당 채팅방에 메시지를 보낼 권한이 없습니다.');
+    }
+
+    const message = this.messageRepository.create({
+      chatRoom: { id: roomId },
+      sender: { id: userId },
+      content,
     });
+    return await this.messageRepository.save(message);
+  }
+
+  async getAllChatRooms(): Promise<any[]> {
+    const chatRooms = await this.chatRoomRepository.find({
+      relations: ['user', 'admin', 'messages'],
+      order: { createdAt: 'DESC' },
+    });
+
+    return chatRooms.map((room) => ({
+      roomId: room.id,
+      userName: room.user.name,
+      adminName: room.admin?.name || '미배정',
+      createdAt: room.createdAt,
+      recentMessage:
+        room.messages?.[room.messages.length - 1]?.content || 'No messages yet',
+    }));
   }
 }

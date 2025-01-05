@@ -10,155 +10,159 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from '../chat.service';
-import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException, Logger } from '@nestjs/common';
+import { WsAuthGuard } from '../guards/WsAuthGuard';
+import { UseGuards } from '@nestjs/common';
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 
-@WebSocketGateway({
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
-})
+@WebSocketGateway({ namespace: '/chat', cors: true })
+@UseGuards(WsAuthGuard)
 export class ChatGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
   server: Server;
 
-  private readonly connectedUsers: Map<string, string> = new Map();
-  private readonly logger = new Logger(ChatGateway.name);
-
-  constructor(
-    private readonly chatService: ChatService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly chatService: ChatService) {}
 
   afterInit(server: Server) {
-    this.logger.log('Socket.IO server initialized');
+    console.log('WebSocket Gateway Initialized');
   }
 
-  async handleConnection(client: Socket) {
-    try {
-      const token = client.handshake.auth?.token;
-      if (!token) {
-        throw new UnauthorizedException('No token provided');
-      }
+  handleConnection(@ConnectedSocket() client: Socket) {
+    console.log(`Client connected: ${client.id}`);
+  }
 
-      const userInfo = this.jwtService.verify(token);
-      const userId = userInfo.id;
+  handleDisconnect(@ConnectedSocket() client: Socket) {
+    console.log(`Client disconnected: ${client.id}`);
+  }
 
-      if (userId) {
-        this.connectedUsers.set(userId, client.id);
-        client.data.user = userInfo;
-        this.logger.log(
-          `Client connected: ${client.id}, User ID: ${userId}, Email: ${userInfo.email}`,
-        );
-      } else {
-        this.logger.warn(`Connection attempt without userId: ${client.id}`);
-        client.disconnect();
-      }
-    } catch (error) {
-      this.logger.error(
-        `Connection failed for client: ${client.id}. Error: ${error.message}`,
-      );
-      client.disconnect();
+  @SubscribeMessage('createOrJoinRoom')
+  async handleCreateOrJoinRoom(@ConnectedSocket() client: Socket) {
+    const user = client.data.user;
+
+    if (!user || !user.id) {
+      throw new UnauthorizedException('유효하지 않은 사용자입니다.');
     }
-  }
 
-  handleDisconnect(client: Socket) {
-    const userId = [...this.connectedUsers.entries()].find(
-      ([, socketId]) => socketId === client.id,
-    )?.[0];
+    try {
+      const room = await this.chatService.getOrCreateRoom(user.id);
 
-    if (userId) {
-      this.connectedUsers.delete(userId);
-      this.logger.log(`Client disconnected: ${client.id}, User ID: ${userId}`);
-    } else {
-      this.logger.warn(
-        `Disconnected client not found in connected users: ${client.id}`,
-      );
+      client.join(`room-${room.id}`);
+
+      const messages = await this.chatService.getMessagesByChatRoom(room.id);
+
+      client.emit('roomJoined', {
+        success: true,
+        roomId: room.id,
+        messages: messages,
+        message: `Room with ID ${room.id} joined successfully.`,
+      });
+
+      const enterMessage = `${user.name}님이 상담채팅에 입장했습니다.`;
+      this.server.to(`room-${room.id}`).emit('message', {
+        senderName: 'System',
+        content: enterMessage,
+      });
+    } catch (error) {
+      client.emit('roomJoined', {
+        success: false,
+        message: `Failed to join room: ${error.message}`,
+      });
     }
   }
 
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(
-    @MessageBody('roomId') roomId: string,
+    @MessageBody() roomId: number,
     @ConnectedSocket() client: Socket,
   ) {
+    const user = client.data.user;
+
+    if (!user || !user.id) {
+      throw new UnauthorizedException('유효하지 않은 사용자입니다.');
+    }
+
     try {
-      client.join(roomId);
-      this.logger.log(
-        `Client ${client.id} (User ID: ${client.data.user.id}) joined room ${roomId}`,
+      const { room, messages } = await this.chatService.joinRoom(
+        roomId,
+        user.id,
       );
-      client.emit('joinedRoom', { roomId });
+
+      client.join(`room-${room.id}`);
+      client.emit('roomMessages', messages);
+      if (user.admin) {
+        const enterMessage = `관리자 ${user.name}님이 상담채팅에 입장했습니다.`;
+        this.server.to(`room-${room.id}`).emit('message', {
+          senderName: 'System',
+          content: enterMessage,
+        });
+      }
     } catch (error) {
-      this.logger.error(
-        `joinRoom failed for client: ${client.id}. Error: ${error.message}`,
-      );
-      client.emit('error', { message: 'Failed to join room' });
+      console.error('[ERROR] joinRoom failed:', error.message);
+      throw new ForbiddenException(error.message);
     }
   }
 
+  // 메시지 전송
   @SubscribeMessage('sendMessage')
   async handleSendMessage(
-    @MessageBody() data: { roomId: string; message: string },
+    @MessageBody() data: { roomId: number; message: string },
     @ConnectedSocket() client: Socket,
   ) {
+    const user = client.data.user;
+
+    if (!user || !user.id) {
+      console.error('유저 정보가 누락되었습니다:', client.data);
+      throw new UnauthorizedException('유효하지 않은 사용자입니다.');
+    }
+
+    const { roomId, message } = data;
+    if (!roomId || !message) {
+      console.error('[ERROR] Invalid data provided:', data);
+      throw new Error('roomId 또는 message가 제공되지 않았습니다.');
+    }
+
+    const isMemberOfRoom = client.rooms.has(`room-${roomId}`);
+    if (!isMemberOfRoom) {
+      console.error(`[ERROR] User ${user.id} is not in Room ${roomId}`);
+      throw new ForbiddenException(
+        '해당 채팅방에 메시지를 보낼 권한이 없습니다.',
+      );
+    }
+
     try {
-      this.logger.log(
-        `sendMessage event received from Client ID: ${client.id}, Data: ${JSON.stringify(data)}`,
+      const newMessage = await this.chatService.saveMessage(
+        roomId,
+        user.id,
+        message,
       );
 
-      const chatMessage = await this.chatService.saveMessage(
-        Number(data.roomId),
-        client.data.user.id,
-        client.data.user.email, // sender name or email
-        data.message,
-      );
-
-      this.server.to(data.roomId).emit('newMessage', chatMessage);
-      this.logger.log(
-        `Message sent to room ${data.roomId} by Client ${client.id}`,
-      );
+      this.server.to(`room-${roomId}`).emit('message', {
+        content: newMessage.content,
+        senderName: user.name,
+      });
     } catch (error) {
-      this.logger.error(
-        `sendMessage failed for client: ${client.id}. Error: ${error.message}`,
-      );
-      client.emit('error', { message: 'Failed to send message' });
+      console.error('[ERROR] Message saving failed:', error.message);
+      throw new Error('메시지 전송 중 오류가 발생했습니다.');
     }
   }
 
   @SubscribeMessage('leaveRoom')
   async handleLeaveRoom(
-    @MessageBody('roomId') roomId: string,
+    @MessageBody() roomId: number,
     @ConnectedSocket() client: Socket,
   ) {
-    try {
-      client.leave(roomId);
-      this.logger.log(
-        `Client ${client.id} (User ID: ${client.data.user.id}) left room ${roomId}`,
-      );
-      client.emit('leftRoom', { roomId });
-    } catch (error) {
-      this.logger.error(
-        `leaveRoom failed for client: ${client.id}. Error: ${error.message}`,
-      );
-      client.emit('error', { message: 'Failed to leave room' });
-    }
-  }
+    const user = client.data.user;
 
-  @SubscribeMessage('getAllRooms')
-  async handleGetAllRooms(@ConnectedSocket() client: Socket) {
-    try {
-      const userId = client.data.user.id;
-      const rooms = await this.chatService.getAllRooms(userId);
-      client.emit('allRooms', rooms);
-      this.logger.log(`All rooms sent to Client ${client.id}`);
-    } catch (error) {
-      this.logger.error(
-        `getAllRooms failed for client: ${client.id}. Error: ${error.message}`,
-      );
-      client.emit('error', { message: 'Failed to retrieve rooms' });
+    if (!user || !user.id) {
+      console.error('유저 정보가 누락되었습니다:', client.data);
+      throw new UnauthorizedException('유효하지 않은 사용자입니다.');
     }
+
+    client.leave(`room-${roomId}`);
+
+    this.server.to(`room-${roomId}`).emit('userLeft', {
+      message: `${user.name}님이 채팅을 종료했습니다.`,
+    });
   }
 }

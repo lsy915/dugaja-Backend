@@ -49,4 +49,7 @@ export class User extends BaseTimeEntity {
 
   @OneToMany(() => ChatRoom, (chatRoom) => chatRoom.user)
   chatRooms: ChatRoom[];
+
+  @OneToMany(() => ChatRoom, (chatRoom) => chatRoom.admin)
+  managedChatRooms: ChatRoom[];
 }
