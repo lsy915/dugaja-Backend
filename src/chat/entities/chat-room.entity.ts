@@ -18,8 +18,8 @@ export class ChatRoom extends BaseTimeEntity {
   @Column({ type: 'char', length: 36 })
   userId: string;
 
-  @Column({ type: 'char', length: 36 })
-  adminId: string;
+  @Column({ type: 'char', length: 36, nullable: true })
+  adminId: string | null;
 
   @ManyToOne(() => User, (user) => user.chatRooms, { nullable: false })
   @JoinColumn({ name: 'userId' })
