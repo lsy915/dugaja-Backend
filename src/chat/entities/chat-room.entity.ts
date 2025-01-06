@@ -29,9 +29,6 @@ export class ChatRoom extends BaseTimeEntity {
   @JoinColumn({ name: 'adminId' })
   admin: User | null;
 
-  @Column({ default: false })
-  isClosed: boolean;
-
   @OneToMany(() => ChatMessage, (message) => message.chatRoom)
   messages: ChatMessage[];
 }
