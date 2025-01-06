@@ -9,10 +9,22 @@ import { ScheduleController } from "./schedule.controller";
 import { ScheduleService } from "./schedule.service";
 import { Friend } from "@root/friend/entities/friend.entity";
 import { ScheduleLocation } from "./entity/schedule_location.entity";
+import { MulterModule } from "@nestjs/platform-express";
+import { diskStorage } from "multer";
+import { v6 as uuidv6 } from 'uuid';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Schedule, ScheduleInfo, ScheduleLists, Friend, ScheduleLocation]),
+    MulterModule.register({
+      storage: diskStorage({
+        destination: './upload/schedule',
+        filename: (req, file, callback) => {
+          const uuidFile = `${uuidv6()}-${file.originalname}`;
+          callback(null, uuidFile);
+        }
+      })
+    }),
     AuthModule,
     UserModule,
   ],

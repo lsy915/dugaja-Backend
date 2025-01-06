@@ -6,12 +6,11 @@ import { ScheduleInfo } from "./entity/schedule_info.entity";
 import { ScheduleLists } from "./entity/schedule_lists.entity";
 import { User } from "@root/user/entities/user.entity";
 import { Friend } from "@root/friend/entities/friend.entity";
-import { CreateScheduleDto, ScheduleReviewDto, UpdateScheduleDto } from "./dto/schedule.dto";
+import { CreateScheduleDto, ScheduleImageDto, ScheduleReviewDto, UpdateScheduleDto } from "./dto/schedule.dto";
 import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./dto/schedule_info.dto";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
 import * as path from "path";
 import * as fs from 'fs';
-import { v6 as uuidv6 } from 'uuid';
 import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
 import { ScheduleLocation } from "./entity/schedule_location.entity";
 
@@ -287,7 +286,6 @@ export class ScheduleService {
     startDto: UpdateScheduleStartDto,
     arriveDto: UpdateScheduleArriveDto,
     reviewDto?: ScheduleReviewDto,
-    file?: Express.Multer.File,
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
 
@@ -303,24 +301,30 @@ export class ScheduleService {
       { schedule: schedule, type: 'arrive' }, { ...arriveDto }
     );
 
-    if (file) {
-      const uuidFile = `${uuidv6()}-${file.originalname}`
-      const imagePath = `/upload/schedule/${uuidFile}`;
-      if (schedule.image) {
-        const deleteImagePath = path.join(__dirname, '..', '..', 'public', schedule.image);
-        try {
-          if (fs.existsSync(deleteImagePath)) {
-            await fs.promises.unlink(deleteImagePath);
-          }
-        } catch(e) {
-          console.error('이미지 삭제 중 오류 발생: ', e.message);
-        }
-      }
-      schedule.image = imagePath;
-      await this.scheduleRepository.save(schedule);
-    }
-
     return { scheduleId: schedule.id, updateSchedule, updateScheduleStart, updateScheduleArrive };
+  }
+
+  async uploadScheduleImage(
+    scheduleId: number,
+    userId: string,
+    image: Express.Multer.File,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+
+    if (schedule.image) {
+      const deleteImagePath = path.join(__dirname, '..', '..', schedule.image);
+      try {
+        if (fs.existsSync(deleteImagePath)) {
+          await fs.promises.unlink(deleteImagePath);
+        }
+      } catch(e) {
+        throw new BadRequestException('이미지가 존재하지 않습니다.');
+      }
+    }
+    const imagePath = `/upload/schedule/${image.filename}`;
+    
+    const result = await this.scheduleRepository.update(scheduleId, {image: imagePath});
+    return result;
   }
 
   async addBucket(

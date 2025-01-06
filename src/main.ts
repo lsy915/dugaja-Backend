@@ -4,10 +4,12 @@ import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { CustomLoggerService } from './common/logger.service';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 
 async function bootstrap() {
   
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3000;
@@ -20,6 +22,10 @@ async function bootstrap() {
     },
     methods: 'GET,PUT,PATCH,POST,DELETE',
     credentials: true,
+  });
+
+  app.useStaticAssets('upload', {
+    prefix: '/upload/',
   });
 
   app.useGlobalPipes(new ValidationPipe({ transform: true }));

@@ -1,14 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UploadedFile, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ScheduleService } from "./schedule.service";
-import { ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, getSchemaPath } from "@nestjs/swagger";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
 import { JwtPayload, User } from "@root/auth/decorator/auth.decorator";
 import { AddFriendsScheduleSuccess, BucketScheduleSuccess, CheckScheduleSuccess, CreateScheduleSuccess, DeleteFriendsScheduleSuccess, DeleteScheduleListSuccess, DeleteScheduleLocationSuccess, DeleteScheduleSuccess, LocationScheduleSuccess, ScheduleFailResponse, ScheduleNotFoundResponse, UpdateScheduleListsisCheckedSuccess, UpdateScheduleListsSuccess, UpdateScheduleSuccess } from "./docs/Schedule.docs";
 import { CreateScheduleRequestDto, UpdateScheduleRequestDto } from "./dto/scheduleRequest.dto";
 import { GetScheduleByIdResponseDto, GetScheduleResponseDto } from "./docs/ScheduleGet.Docs";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
-import { AddFriendsInScheduleDto } from "./dto/schedule.dto";
+import { AddFriendsInScheduleDto, ScheduleImageDto } from "./dto/schedule.dto";
 import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
+import { FileInterceptor } from "@nestjs/platform-express";
 
 @ApiTags('Schedule')
 @UseGuards(JwtAuthGuard)
@@ -100,7 +101,6 @@ export class ScheduleController {
     @Param('id') scheduleId: number,
     @User() user: JwtPayload,
     @Body() dto: UpdateScheduleRequestDto,
-    @UploadedFile() image?: Express.Multer.File,
   ) {
     const { scheduleDto, startDto, arriveDto, reviewDto } = dto;
     const schedule = await this.scheduleService.updateSchedule(
@@ -110,9 +110,44 @@ export class ScheduleController {
       startDto,
       arriveDto,
       reviewDto,
-      image,
     );
     return { message: '일정ID, 성공여부',schedule };
+  }
+
+  @ApiOperation({
+    summary: '이미지 업로드 API',
+    description: '이미지를 업로드 합니다.(생성자/초대된 친구)',
+  })
+  @ApiOkResponse({
+    description: '이미지 업로드 성공',
+    type: UpdateScheduleSuccess,
+  })
+  @ApiUnauthorizedResponse({
+    description: '유효하지 않은 사용자 입니다.',
+    type: ScheduleFailResponse,
+  })
+  @ApiNotFoundResponse({
+    description: '해당 일정을 찾을 수 없습니다.',
+    type: ScheduleNotFoundResponse,
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    description: '이미지 업로드 데이터',
+    type: ScheduleImageDto,
+  })
+  @UseInterceptors(FileInterceptor('image'))
+  @Put(':scheduleId/image')
+  async uploadScheduleImage(
+    @Param('scheduleId') scheduleId: number,
+    @User() user: JwtPayload,
+    @UploadedFile() image: Express.Multer.File,
+  ) {
+    const schedule = await this.scheduleService.uploadScheduleImage(
+      scheduleId,
+      user.id,
+      image,
+    )
+    return { message: '이미지 업로드 성공', schedule };
   }
 
   @ApiOperation({

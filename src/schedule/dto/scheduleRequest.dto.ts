@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { CreateScheduleDto, ScheduleReviewDto, UpdateScheduleDto } from "./schedule.dto";
+import { CreateScheduleDto, ScheduleImageDto, ScheduleReviewDto, UpdateScheduleDto } from "./schedule.dto";
 import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./schedule_info.dto";
 import { CreateScheduleBucketDto, CreateScheduleCheckDto } from "./schedule_lists.dto";
 
