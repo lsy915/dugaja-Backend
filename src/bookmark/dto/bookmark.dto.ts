@@ -3,8 +3,8 @@ import { IsNotEmpty, IsString } from 'class-validator';
 
 export class CreateBookmarkDto {
   @ApiProperty({
-    description: '장소명',
-    example: '경복궁'
+    description: '장소 명',
+    example: '서울뼈구이매운족발'
   })
   @IsString()
   @IsNotEmpty()
@@ -12,7 +12,7 @@ export class CreateBookmarkDto {
 
   @ApiProperty({
     description: '주소',
-    example: '서울특별시 종로구 사직로 161'
+    example: '서울 동대문구 전농동 602-9'
   })
   @IsString()
   @IsNotEmpty()
@@ -20,7 +20,7 @@ export class CreateBookmarkDto {
 
   @ApiProperty({
     description: '위도',
-    example: '37.57759977489604'
+    example: '127.051278756793'
   })
   @IsString()
   @IsNotEmpty()
@@ -28,9 +28,17 @@ export class CreateBookmarkDto {
 
   @ApiProperty({
     description: '경도',
-    example: '126.97690579697816'
+    example: '37.5850349055577'
   })
   @IsString()
   @IsNotEmpty()
   longitude: string;
+
+  @ApiProperty({
+    description: '전화번호',
+    example: '02-965-5838'
+  })
+  @IsString()
+  @IsNotEmpty()
+  phone: string;
 }

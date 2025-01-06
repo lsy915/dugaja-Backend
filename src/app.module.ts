@@ -15,6 +15,10 @@ import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
 import { ChatModule } from './chat/chat.module';
 import { ChatMockController } from './chat/chat.mock.cotroller';
+import { SearchModule } from './search/search.module';
+
+
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -33,6 +37,7 @@ import { ChatMockController } from './chat/chat.mock.cotroller';
     ReportModule,
     ScheduleModule,
     ChatModule,
+    SearchModule,
   ],
   controllers: [AppController, ChatMockController],
   providers: [AppService],

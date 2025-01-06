@@ -57,7 +57,6 @@ export class FriendService {
         { userId, friendId: friend.id },
         { userId: friend.id, friendId: userId },
       ],
-      withDeleted: true,
     });
     if (existingRequest) {
       throw new BadRequestException('이미 친구 요청이 존재합니다.');

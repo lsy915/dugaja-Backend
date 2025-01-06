@@ -27,6 +27,24 @@ export class PostFailResponse {
 }
 
 @ApiExtraModels()
+export class PostNotFoundResponse {
+  @ApiProperty({
+    type: 'number', title: '실패 응답 값', description: '404',
+  })
+  statusCode: number;
+
+  @ApiProperty({
+    type: 'string', title: '실패 응답 값', description: '존재하지 않는 게시판입니다.',
+  })
+  message: string;
+
+  @ApiProperty({
+    type: 'string', title: '실패 응답 값', description: 'NotFound',
+  })
+  error: string;
+}
+
+@ApiExtraModels()
 export class UpdatePostSuccess {
   @ApiProperty({
     type: 'string', title: '성공 응답 값', description: '게시물 수정 성공',

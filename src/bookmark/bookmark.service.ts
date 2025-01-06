@@ -13,9 +13,15 @@ export class BookmarkService {
   ) {}
 
   async createBookmark(dto: CreateBookmarkDto, userId: string) {
-     const user = await this.userRepository.findOne({ where: { id: userId } });
+    const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
       throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
+    }
+    const alreadybookmark = await this.bookmarkRepository.findOne({
+      where: { ...dto, user: { id: userId } }
+    });
+    if (alreadybookmark) {
+      throw new BadRequestException('이미 존재하는 항목입니다.');
     }
     const bookmark = this.bookmarkRepository.create({ ...dto, user: { id: userId } });
     return this.bookmarkRepository.save(bookmark);
