@@ -11,9 +11,7 @@ import { LoginDto } from './dto/login.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import * as bcrypt from 'bcrypt';
 import * as nodemailer from 'nodemailer';
-import * as dotenv from 'dotenv';
-
-dotenv.config();
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
@@ -21,6 +19,7 @@ export class AuthService {
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
@@ -81,19 +80,21 @@ export class AuthService {
 
   private async sendEmail(email: string, token: string): Promise<void> {
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT, 10),
+      host: this.configService.get<string>('SMTP_HOST'),
+      port: this.configService.get<number>('SMTP_PORT'),
       secure: false,
       auth: {
-        user: process.env.NAVER_EMAIL,
-        pass: process.env.NAVER_PASSWORD,
+        user: this.configService.get<string>('NAVER_EMAIL'),
+        pass: this.configService.get<string>('NAVER_PASSWORD'),
       },
     });
 
-    const resetLink = `${process.env.RESET_PASSWORD_URL}/${token}`;
-    console.log(`Reset Link Sent: ${resetLink}`);
+    const resetLink = `${this.configService.get<string>(
+      'RESET_PASSWORD_URL',
+    )}/${token}`;
+
     const mailOptions = {
-      from: `"Do가자" <${process.env.NAVER_EMAIL}>`,
+      from: `"Do가자" <${this.configService.get<string>('NAVER_EMAIL')}>`,
       to: email,
       subject: '비밀번호 재설정 요청',
       text: `비밀번호를 재설정하려면 다음 링크를 클릭하세요: ${resetLink}`,
@@ -101,7 +102,6 @@ export class AuthService {
     };
 
     await transporter.sendMail(mailOptions);
-    console.log(`비밀번호 재설정 링크가 ${email}로 전송되었습니다.`);
   }
 
   //비밀번호 재설정 요청
@@ -158,9 +158,9 @@ export class AuthService {
 
   private generateResetToken(email: string): string {
     const payload = { email };
-
+    const secretKey = this.configService.get<string>('SECRET_KEY');
     const token = this.jwtService.sign(payload, {
-      secret: process.env.SECRET_KEY,
+      secret: secretKey,
       expiresIn: '3h',
     });
     console.log('Generated Token:', token);
@@ -170,10 +170,8 @@ export class AuthService {
   //토큰 검증
   private async validateResetToken(token: string): Promise<any> {
     try {
-      console.log('Validating Token:', token);
-      const payload = this.jwtService.verify(token, {
-        secret: process.env.SECRET_KEY,
-      });
+      const secretKey = this.configService.get<string>('SECRET_KEY');
+      const payload = this.jwtService.verify(token, { secret: secretKey });
       console.log('Token Payload:', payload);
       const user = await this.userService.findByEmail(payload.email);
       if (!user || user.deletedAt) {
