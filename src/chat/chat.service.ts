@@ -29,6 +29,7 @@ export class ChatService {
 
       room = this.chatRoomRepository.create({
         user: { id: userId },
+        admin: null,
       });
       room = await this.chatRoomRepository.save(room);
 

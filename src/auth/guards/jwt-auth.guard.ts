@@ -31,11 +31,15 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       );
     }
 
-    const request = context.switchToHttp().getRequest();
-    const authService = request.authService as AuthService;
+    const request = context
+      .switchToHttp()
+      .getRequest<{
+        authService: AuthService;
+        headers: Record<string, string>;
+      }>();
 
     const token = request.headers.authorization?.split(' ')[1];
-    if (token && authService?.isTokenBlacklisted(token)) {
+    if (token && request.authService?.isTokenBlacklisted(token)) {
       throw new UnauthorizedException('로그아웃된 토큰입니다.');
     }
     return user;

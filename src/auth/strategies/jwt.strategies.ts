@@ -7,10 +7,9 @@ import { Strategy, ExtractJwt } from 'passport-jwt';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private readonly configService: ConfigService) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), // Authorization 헤더에서 토큰 추출
-      secretOrKey: configService.get<string>('SECRET_KEY'), // JWT 검증 키
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      secretOrKey: configService.get<string>('SECRET_KEY'),
     });
-    console.log('Loaded SECRET_KEY:', configService.get<string>('SECRET_KEY'));
   }
 
   //JWT 검증 후 사용자 정보 반환
