@@ -122,10 +122,19 @@ export class ChatService {
       relations: ['user', 'admin', 'messages'],
       order: { createdAt: 'DESC' },
     });
+    if (chatRooms.length === 0) {
+      console.log('[INFO] No chat rooms found.');
+      return [];
+    }
 
     return chatRooms.map((room) => ({
       roomId: room.id,
-      roomName: `${room.user.name}님의 상담채팅팅`,
+      roomName: `${room.user.name}님의 상담채팅`,
     }));
+  }
+  catch(error) {
+    console.error('[ERROR] Failed to retrieve chat rooms:', error.message);
+
+    throw new Error('채팅방 목록을 가져오는 중 문제가 발생했습니다.');
   }
 }

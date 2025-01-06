@@ -22,6 +22,10 @@ export class ChatController {
     description: '성공적으로 채팅방 목록을 조회했습니다.',
     type: [ChatRoomDto],
   })
+  @ApiResponse({
+    status: 500,
+    description: '서버 내부 오류로 채팅방 목록을 가져올 수 없습니다.',
+  })
   @ApiBearerAuth()
   @Get('rooms')
   async getAllChatRooms() {
