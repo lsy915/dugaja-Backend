@@ -270,6 +270,11 @@ export class ChatMockController {
           example: '안녕하세요!',
           description: '보낼 메시지 내용',
         },
+        senderName: {
+          type: 'string',
+          example: '홍길동',
+          description: '메시지 송신자 이름',
+        },
       },
     },
   })
@@ -292,9 +297,11 @@ export class ChatMockController {
       },
     },
   })
-  async handleSendMessage(@Body() body: { roomId: number; message: string }) {
+  async handleSendMessage(
+    @Body() body: { roomId: number; message: string; senderName: string },
+  ) {
     return {
-      senderName: '홍길동',
+      senderName: body.senderName,
       content: body.message,
     };
   }
