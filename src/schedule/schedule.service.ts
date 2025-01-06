@@ -413,6 +413,13 @@ export class ScheduleService {
     locationDto: CreateScheduleLocationDto,
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
+    
+    const duplicated = await this.locationRepository.findOne({
+      where: { address: locationDto.address, schedule: { id: scheduleId } }
+    });
+    if (duplicated) {
+      throw new BadRequestException('이미 존재하는 항목입니다.');
+    }
     const location = this.locationRepository.create({ ...locationDto, schedule: schedule });
     return this.locationRepository.save(location);
   }
