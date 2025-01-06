@@ -30,6 +30,15 @@ export class ScheduleReviewDto {
   review?: string;
 }
 
+export class ScheduleImageDto {
+  @ApiProperty({
+    description: '후기 이미지',
+    type: 'string',
+    format: 'binary',
+  })
+  image: any;
+}
+
 export class AddFriendsInScheduleDto {
   @ApiProperty({
     type: [String],
