@@ -14,7 +14,7 @@ import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
 import { ChatModule } from './chat/chat.module';
-
+import { ChatMockController } from './chat/chat.mock.cotroller';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -34,7 +34,7 @@ import { ChatModule } from './chat/chat.module';
     ScheduleModule,
     ChatModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ChatMockController],
   providers: [AppService],
 })
 export class AppModule {}
