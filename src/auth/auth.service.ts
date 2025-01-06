@@ -49,7 +49,7 @@ export class AuthService {
       name: user.name,
       admin: user.admin,
     };
-    const accessToken = this.jwtService.sign(payload);
+    const accessToken = this.jwtService.sign(payload, { expiresIn: '3h' });
     return { accessToken };
   }
 
@@ -67,7 +67,7 @@ export class AuthService {
       name: user.name,
       admin: user.admin,
     };
-    const accessToken = this.jwtService.sign(payload);
+    const accessToken = this.jwtService.sign(payload, { expiresIn: '3h' });
     return { accessToken };
   }
 
@@ -161,7 +161,7 @@ export class AuthService {
 
     const token = this.jwtService.sign(payload, {
       secret: process.env.SECRET_KEY,
-      expiresIn: '1h',
+      expiresIn: '3h',
     });
     console.log('Generated Token:', token);
     return token;

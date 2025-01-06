@@ -86,6 +86,7 @@ export class ChatGateway
       const { room, messages } = await this.chatService.joinRoom(
         roomId,
         user.id,
+        user.admin,
       );
 
       client.join(`room-${room.id}`);
