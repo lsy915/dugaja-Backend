@@ -102,7 +102,7 @@ export class ScheduleController {
     @User() user: JwtPayload,
     @Body() dto: UpdateScheduleRequestDto,
   ) {
-    const { scheduleDto, startDto, arriveDto, reviewDto } = dto;
+    const { scheduleDto, startDto, arriveDto, reviewDto, bucketDto, checkDto } = dto;
     const schedule = await this.scheduleService.updateSchedule(
       scheduleId,
       user.id,
@@ -110,6 +110,8 @@ export class ScheduleController {
       startDto,
       arriveDto,
       reviewDto,
+      bucketDto,
+      checkDto,
     );
     return { message: '일정ID, 성공여부',schedule };
   }

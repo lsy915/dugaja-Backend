@@ -50,4 +50,16 @@ export class UpdateScheduleRequestDto {
     required: false,
   })
   reviewDto?: ScheduleReviewDto;
+  
+  @ApiProperty({
+    type: [CreateScheduleBucketDto],
+    required: false,
+  })
+  bucketDto?: CreateScheduleBucketDto[];
+
+  @ApiProperty({
+    type: [CreateScheduleCheckDto],
+    required: false,
+  })
+  checkDto?: CreateScheduleCheckDto[];
 }
