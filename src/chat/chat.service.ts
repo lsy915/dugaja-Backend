@@ -42,11 +42,12 @@ export class ChatService {
 
   async joinRoom(
     roomId: number,
-    adminId: string,
+    userId: string,
+    isAdmin: boolean,
   ): Promise<{ room: ChatRoom; messages: any[] }> {
-    const room = await this.getRoomByIdAndAdmin(roomId, adminId);
+    const room = await this.getRoomByIdAndAdmin(roomId);
 
-    if (!room) {
+    if (!isAdmin && room.user.id !== userId) {
       throw new Error('해당 채팅방에 접근할 권한이 없습니다.');
     }
 
@@ -55,14 +56,10 @@ export class ChatService {
     return { room, messages };
   }
 
-  async getRoomByIdAndAdmin(
-    roomId: number,
-    adminId: string,
-  ): Promise<ChatRoom | null> {
+  async getRoomByIdAndAdmin(roomId: number): Promise<ChatRoom | null> {
     return await this.chatRoomRepository.findOne({
       where: {
         id: roomId,
-        admin: { id: adminId },
       },
       relations: ['user', 'admin', 'messages'],
     });

@@ -76,10 +76,10 @@ export class ChatMockController {
       type: 'object',
       properties: {
         roomId: { type: 'number', example: 1, description: '채팅방 ID' },
-        userId: {
-          type: 'string',
-          example: 'admin123',
-          description: '관리자 ID',
+        isAdmin: {
+          type: 'boolean',
+          example: true,
+          description: '관리자 여부',
         },
       },
     },
@@ -117,14 +117,14 @@ export class ChatMockController {
       },
     },
   })
-  async handleJoinRoom(@Body() body: { roomId: number; userId: string }) {
+  async handleJoinRoom(@Body() body: { roomId: number; isAdmin: boolean }) {
     return {
       roomId: body.roomId,
       messages: [
         {
           messageId: 202,
           content: 'Hello from the chat room!',
-          senderName: 'User123',
+          senderName: body.isAdmin ? 'AdminUser' : 'User123',
         },
       ],
     };
@@ -138,11 +138,6 @@ export class ChatMockController {
       type: 'object',
       properties: {
         roomId: { type: 'number', example: 1, description: '채팅방 ID' },
-        adminId: {
-          type: 'string',
-          example: 'admin123',
-          description: '관리자 ID',
-        },
       },
     },
   })
