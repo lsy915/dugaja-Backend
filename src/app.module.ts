@@ -13,6 +13,8 @@ import { CommentModule } from './comment/comment.module';
 import { NotificationModule } from './notification/notification.module';
 import { ReportModule } from './report/report.module';
 import { ScheduleModule } from './schedule/schedule.module';
+import { ChatModule } from './chat/chat.module';
+import { ChatMockController } from './chat/chat.mock.cotroller';
 import { SearchModule } from './search/search.module';
 
 
@@ -34,9 +36,10 @@ import { SearchModule } from './search/search.module';
     NotificationModule,
     ReportModule,
     ScheduleModule,
+    ChatModule,
     SearchModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ChatMockController],
   providers: [AppService],
 })
 export class AppModule {}
