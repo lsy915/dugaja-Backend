@@ -286,6 +286,8 @@ export class ScheduleService {
     startDto: UpdateScheduleStartDto,
     arriveDto: UpdateScheduleArriveDto,
     reviewDto?: ScheduleReviewDto,
+    bucketDto?: CreateScheduleBucketDto[],
+    checkDto?: CreateScheduleCheckDto[],
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
 
@@ -301,7 +303,72 @@ export class ScheduleService {
       { schedule: schedule, type: 'arrive' }, { ...arriveDto }
     );
 
-    return { scheduleId: schedule.id, updateSchedule, updateScheduleStart, updateScheduleArrive };
+    if (bucketDto && bucketDto.length > 0) {
+      const existingBucket = await this.listsRepository.find({
+        where: { schedule: { id: scheduleId }, type: 'bucket' },
+      });
+      const buckets = bucketDto.filter(
+        (bucket) =>
+          !existingBucket.some((existing) => existing.content === bucket.content),
+      );
+
+      if (buckets.length > 0) {
+        const bucketList = buckets.map((bucket) =>
+        this.listsRepository.create({ ...bucket, schedule: schedule }),
+        );
+        await this.listsRepository.save(bucketList);
+      }
+
+      const DeleteBucket = existingBucket
+      .filter((existing) => !bucketDto.some((bucket) => bucket.content === existing.content))
+      .map((bucket) => bucket.id);
+
+      if (DeleteBucket.length > 0) {
+        await this.listsRepository.delete(DeleteBucket);
+      }
+    } else {
+      await this.listsRepository.delete({
+        schedule: { id: scheduleId },
+        type: 'bucket',
+      });
+    }
+
+    if (checkDto && checkDto.length > 0) {
+      const existingCheck = await this.listsRepository.find({
+        where: { schedule: { id: scheduleId }, type: 'check' },
+      });
+      const checks = checkDto.filter(
+        (check) =>
+          !existingCheck.some((existing) => existing.content === check.content),
+      );
+
+      if (checks.length > 0) {
+        const checkList = checks.map((check) =>
+        this.listsRepository.create({ ...check, schedule: schedule }),
+        );
+        await this.listsRepository.save(checkList);
+      }
+
+      const DeleteCheck = existingCheck
+      .filter((existing) => !checkDto.some((check) => check.content === existing.content))
+      .map((check) => check.id);
+
+      if (DeleteCheck.length > 0) {
+        await this.listsRepository.delete(DeleteCheck);
+      }
+    } else {
+      await this.listsRepository.delete({
+        schedule: { id: scheduleId },
+        type: 'check',
+      });
+    }
+
+    return {
+      scheduleId: schedule.id,
+      updateSchedule,
+      updateScheduleStart,
+      updateScheduleArrive,
+    };
   }
 
   async uploadScheduleImage(
