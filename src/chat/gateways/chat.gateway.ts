@@ -108,7 +108,8 @@ export class ChatGateway
   // 메시지 전송
   @SubscribeMessage('sendMessage')
   async handleSendMessage(
-    @MessageBody() data: { roomId: number; message: string },
+    @MessageBody()
+    data: { roomId: number; message: string; senderName: string },
     @ConnectedSocket() client: Socket,
   ) {
     const user = client.data.user;
@@ -118,10 +119,15 @@ export class ChatGateway
       throw new UnauthorizedException('유효하지 않은 사용자입니다.');
     }
 
-    const { roomId, message } = data;
-    if (!roomId || !message) {
+    const { roomId, message, senderName } = data;
+    if (!roomId || !message || !senderName) {
       console.error('[ERROR] Invalid data provided:', data);
-      throw new Error('roomId 또는 message가 제공되지 않았습니다.');
+      throw new Error('roomId, message 또는 senderName이 제공되지 않았습니다.');
+    }
+    if (user.name !== senderName) {
+      throw new ForbiddenException(
+        '전송자 이름이 로그인한 유저와 일치하지 않습니다.',
+      );
     }
 
     const isMemberOfRoom = client.rooms.has(`room-${roomId}`);
@@ -141,7 +147,7 @@ export class ChatGateway
 
       this.server.to(`room-${roomId}`).emit('message', {
         content: newMessage.content,
-        senderName: user.name,
+        senderName: senderName,
       });
     } catch (error) {
       console.error('[ERROR] Message saving failed:', error.message);
