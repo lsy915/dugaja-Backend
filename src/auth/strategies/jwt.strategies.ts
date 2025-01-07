@@ -18,6 +18,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!payload || !payload.id) {
       throw new UnauthorizedException('유효하지 않은 토큰입니다.');
     }
-    return { id: payload.id, email: payload.email, admin: payload.admin };
+    return {
+      id: payload.id,
+      email: payload.email,
+      name: payload.name,
+      admin: payload.admin,
+    };
   }
 }
