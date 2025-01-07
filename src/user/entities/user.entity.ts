@@ -26,7 +26,7 @@ export class User extends BaseTimeEntity {
   @Column({ default: false })
   admin: boolean;
 
-  @OneToMany(() => Bookmark, (bookmark) => bookmark.user, { cascade: true })
+  @OneToMany(() => Bookmark, (bookmark) => bookmark.user)
   bookmarks: Bookmark;
 
   @OneToMany(() => Post, (post) => post.user, { cascade: true })

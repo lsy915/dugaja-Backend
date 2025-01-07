@@ -13,10 +13,6 @@ export class BookmarkService {
   ) {}
 
   async createBookmark(dto: CreateBookmarkDto, userId: string) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
-    }
     const alreadybookmark = await this.bookmarkRepository.findOne({
       where: { ...dto, user: { id: userId } }
     });
@@ -28,20 +24,16 @@ export class BookmarkService {
   }
 
   async findAllBookmark(userId: string) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
-    }
-    const bookmark = await this.bookmarkRepository.find({ where: { user: { id: userId } }, order: { createdAt: 'DESC' }, });
+    const bookmark = await this.bookmarkRepository.find({
+      where: { user: { id: userId } }, order: { createdAt: 'DESC' },
+    });
     return bookmark;
   }
 
   async findByBookmarkId(bookmarkId: number, userId: string) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
-    }
-    const bookmark = await this.bookmarkRepository.findOne({ where: {id: bookmarkId, user: { id: userId } } });
+    const bookmark = await this.bookmarkRepository.findOne({
+      where: {id: bookmarkId, user: { id: userId } }
+    });
     if(!bookmark) {
       throw new NotFoundException('해당 찜 목록을 찾을 수 없습니다.');
     }
@@ -49,10 +41,6 @@ export class BookmarkService {
   }
 
   async deleteBookmark(bookmarkId: number, userId: string) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
-    }
     const bookmark = await this.findByBookmarkId(bookmarkId, userId);
     return this.bookmarkRepository.remove(bookmark);
     // return this.bookmarkRepository.softRemove(bookmark); // 찜 목록에서는 필요없을듯?
