@@ -23,6 +23,6 @@ export class Bookmark extends BaseTimeEntity {
   @Column()
   phone: string;
 
-  @ManyToOne(() => User, (user) => user.bookmarks, { onDelete: 'CASCADE' })
+  @ManyToOne(() => User, (user) => user.bookmarks)
   user: User;
 }
