@@ -9,10 +9,10 @@ export class NotificationReadDto {
   id: number;
 
   @ApiProperty({
-    description: '알림 내용',
-    example: '새로운 친구 요청이 있습니다.',
+    description: '알림을 보낸 사용자 이름',
+    example: '김철수',
   })
-  message: string;
+  username: string;
 
   @ApiProperty({
     description: '알림 유형',
