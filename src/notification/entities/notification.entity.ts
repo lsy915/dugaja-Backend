@@ -35,4 +35,7 @@ export class Notification extends BaseTimeEntity {
 
   @Column({ default: false })
   isRead: boolean;
+
+  @Column()
+  senderName: string;
 }

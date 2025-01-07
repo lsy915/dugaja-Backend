@@ -73,6 +73,7 @@ export class FriendService {
       userId: friend.id,
       message: `${sender.name}님으로부터 친구 요청이 도착했습니다.`,
       type: NotificationType.FRIEND_REQUEST,
+      senderName: sender.name,
     };
     await this.notificationservice.createAndSendNotification(notificationDto);
 
@@ -171,7 +172,6 @@ export class FriendService {
       .andWhere('user.id != :userId', { userId })
       .andWhere('user.deletedAt IS NULL')
       .orderBy('user.name', 'ASC')
-      .take(10)
       .getMany();
 
     if (users.length === 0) {

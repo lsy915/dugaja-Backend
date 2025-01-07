@@ -25,7 +25,7 @@ export class NotificationService {
   async createAndSendNotification(
     createNotificationDto: CreateNotificationDto,
   ): Promise<string> {
-    const { userId, message, type } = createNotificationDto;
+    const { userId, message, type, senderName } = createNotificationDto;
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
@@ -39,6 +39,7 @@ export class NotificationService {
       message,
       type,
       isRead: false,
+      senderName,
     });
 
     await this.notificationRepository.save(notification);
@@ -127,6 +128,7 @@ export class NotificationService {
           userId: user.id,
           message,
           type: NotificationType.SCHEDULE_START,
+          senderName: user.name,
         });
       }
 
@@ -144,6 +146,7 @@ export class NotificationService {
               userId: friendId,
               message,
               type: NotificationType.SCHEDULE_START,
+              senderName: user.name,
             });
           }
         }
@@ -151,10 +154,7 @@ export class NotificationService {
     }
   }
 
-  async getNotificationsByUser(
-    userId: string,
-    requesterName: string,
-  ): Promise<NotificationReadDto[]> {
+  async getNotificationsByUser(userId: string): Promise<NotificationReadDto[]> {
     const notifications = await this.notificationRepository.find({
       where: { user: { id: userId }, isRead: false },
       relations: ['user'],
@@ -169,7 +169,7 @@ export class NotificationService {
 
     return notifications.map((notification) => ({
       id: notification.id,
-      username: requesterName,
+      sendername: notification.senderName,
       type: notification.type,
       isRead: notification.isRead,
     }));
