@@ -4,6 +4,8 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 export interface JwtPayload {
   id: string;
   email: string;
+  name: string;
+  admin: boolean;
 }
 
 // id랑 이메일을 따로 뽑을 수 있게 작성했습니다. 필요없으면 그냥 JwtPayload 사용하심 됩니다.

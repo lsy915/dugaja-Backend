@@ -35,8 +35,9 @@ export class NotificationController {
   @Get()
   async getNotifications(
     @User('id') userId: string,
+    @User('name') userName: string,
   ): Promise<NotificationReadDto[]> {
-    return this.notificationService.getNotificationsByUser(userId);
+    return this.notificationService.getNotificationsByUser(userId, userName);
   }
 
   @ApiOperation({
