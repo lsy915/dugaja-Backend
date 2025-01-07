@@ -12,7 +12,7 @@ export class NotificationReadDto {
     description: '알림을 보낸 사용자 이름',
     example: '김철수',
   })
-  sendername: string;
+  senderName: string;
 
   @ApiProperty({
     description: '알림 유형',

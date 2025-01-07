@@ -75,6 +75,7 @@ export class FriendService {
       type: NotificationType.FRIEND_REQUEST,
       senderName: sender.name,
     };
+    console.log('Notification DTO:', notificationDto);
     await this.notificationservice.createAndSendNotification(notificationDto);
 
     return '친구 요청이 성공적으로 전송되었습니다.';
@@ -168,7 +169,9 @@ export class FriendService {
         { userId },
       )
       .where('user.name LIKE :keyword', { keyword: `%${keyword}%` })
-      .andWhere('(friend.id IS NULL)')
+      .andWhere('(friend.id IS NULL OR friend.status = :rejected )', {
+        rejected: 'rejected',
+      })
       .andWhere('user.id != :userId', { userId })
       .andWhere('user.deletedAt IS NULL')
       .orderBy('user.name', 'ASC')

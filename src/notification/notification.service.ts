@@ -26,7 +26,9 @@ export class NotificationService {
     createNotificationDto: CreateNotificationDto,
   ): Promise<string> {
     const { userId, message, type, senderName } = createNotificationDto;
+    console.log('Create Notification DTO:', createNotificationDto);
     const user = await this.userRepository.findOne({ where: { id: userId } });
+    console.log('Target User:', user);
 
     if (!user) {
       throw new NotFoundException(
@@ -41,8 +43,10 @@ export class NotificationService {
       isRead: false,
       senderName,
     });
+    console.log('Created Notification Object:', notification);
 
     await this.notificationRepository.save(notification);
+    console.log('Notification Saved Successfully');
     return '알림이 생성되었습니다.';
   }
 
@@ -124,6 +128,10 @@ export class NotificationService {
       );
 
       if (!isDuplicate) {
+        console.log('Creating Notification for User:', {
+          userId: user.id,
+          message,
+        });
         await this.createAndSendNotification({
           userId: user.id,
           message,
@@ -161,6 +169,8 @@ export class NotificationService {
       order: { createdAt: 'DESC' },
     });
 
+    console.log('Fetched Notifications for User:', notifications);
+
     if (!notifications.length) {
       throw new NotFoundException(
         `ID가 ${userId}인 사용자를 위한 새 알림이 없습니다.`,
@@ -169,7 +179,7 @@ export class NotificationService {
 
     return notifications.map((notification) => ({
       id: notification.id,
-      sendername: notification.senderName,
+      senderName: notification.senderName,
       type: notification.type,
       isRead: notification.isRead,
     }));
