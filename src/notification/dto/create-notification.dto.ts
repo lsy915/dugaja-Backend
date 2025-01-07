@@ -24,4 +24,7 @@ export class CreateNotificationDto {
       '알림 유형은 friend_request, schedule_invite, 또는 schedule_start만 가능합니다.',
   })
   type: NotificationType;
+
+  @ApiProperty({ description: '알림 보낸 사람의 이름', example: '김철수' })
+  senderName: string;
 }
