@@ -154,6 +154,7 @@ export class NotificationService {
   async getNotificationsByUser(userId: string): Promise<NotificationReadDto[]> {
     const notifications = await this.notificationRepository.find({
       where: { user: { id: userId }, isRead: false },
+      relations: ['user'],
       order: { createdAt: 'DESC' },
     });
 
@@ -165,7 +166,7 @@ export class NotificationService {
 
     return notifications.map((notification) => ({
       id: notification.id,
-      message: notification.message,
+      username: notification.user.name,
       type: notification.type,
       isRead: notification.isRead,
     }));
