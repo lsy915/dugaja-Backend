@@ -3,7 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { Comment } from "./entity/comment.entity";
 import { AuthModule } from "@root/auth/auth.module";
 import { UserModule } from "@root/user/user.module";
-import { CommentController } from "./commnet.controller";
+import { CommentController } from "./comment.controller";
 import { CommentService } from "./comment.service";
 import { Post } from "@root/post/entity/post.entity";
 
