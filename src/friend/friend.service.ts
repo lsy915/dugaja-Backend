@@ -75,7 +75,6 @@ export class FriendService {
       type: NotificationType.FRIEND_REQUEST,
       senderName: sender.name,
     };
-    console.log('Notification DTO:', notificationDto);
     await this.notificationservice.createAndSendNotification(notificationDto);
 
     return '친구 요청이 성공적으로 전송되었습니다.';
@@ -88,7 +87,7 @@ export class FriendService {
   ): Promise<string> {
     const friendRequest = await this.friendRepository.findOne({
       where: { id: requestId },
-      relations: ['friend'], // 요청한 사용자 정보 포함
+      relations: ['friend'],
     });
 
     if (!friendRequest) {

@@ -12,6 +12,7 @@ import { ScheduleLocation } from "./entity/schedule_location.entity";
 import { MulterModule } from "@nestjs/platform-express";
 import { diskStorage } from "multer";
 import { v6 as uuidv6 } from 'uuid';
+import { NotificationModule } from '@root/notification/notification.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { v6 as uuidv6 } from 'uuid';
     }),
     AuthModule,
     UserModule,
+    NotificationModule,
   ],
   controllers: [ScheduleController],
   providers: [ScheduleService],
