@@ -1,29 +1,55 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Schedule } from "./entity/schedule.entity";
-import { In, Repository } from "typeorm";
-import { ScheduleInfo } from "./entity/schedule_info.entity";
-import { ScheduleLists } from "./entity/schedule_lists.entity";
-import { User } from "@root/user/entities/user.entity";
-import { Friend } from "@root/friend/entities/friend.entity";
-import { CreateScheduleDto, ScheduleReviewDto, UpdateScheduleDto } from "./dto/schedule.dto";
-import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./dto/schedule_info.dto";
-import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
-import * as path from "path";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Schedule } from './entity/schedule.entity';
+import { In, Repository } from 'typeorm';
+import { ScheduleInfo } from './entity/schedule_info.entity';
+import { ScheduleLists } from './entity/schedule_lists.entity';
+import { User } from '@root/user/entities/user.entity';
+import { Friend } from '@root/friend/entities/friend.entity';
+import {
+  CreateScheduleDto,
+  ScheduleReviewDto,
+  UpdateScheduleDto,
+} from './dto/schedule.dto';
+import {
+  CreateScheduleArriveDto,
+  CreateScheduleStartDto,
+  UpdateScheduleArriveDto,
+  UpdateScheduleStartDto,
+} from './dto/schedule_info.dto';
+import {
+  CreateScheduleBucketDto,
+  CreateScheduleCheckDto,
+  UpdateScheduleListsDto,
+} from './dto/schedule_lists.dto';
+import * as path from 'path';
 import * as fs from 'fs';
 import { v6 as uuidv6 } from 'uuid';
-import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
-import { ScheduleLocation } from "./entity/schedule_location.entity";
+import { CreateScheduleLocationDto } from './dto/schedule_location.dto';
+import { ScheduleLocation } from './entity/schedule_location.entity';
+import { NotificationType } from '@root/notification/entities/notification.entity';
+import { NotificationService } from '@root/notification/notification.service';
 
 @Injectable()
 export class ScheduleService {
   constructor(
-    @InjectRepository(Schedule) private readonly scheduleRepository: Repository<Schedule>,
-    @InjectRepository(ScheduleInfo) private readonly infoRepository: Repository<ScheduleInfo>,
-    @InjectRepository(ScheduleLists) private readonly listsRepository: Repository<ScheduleLists>,
-    @InjectRepository(ScheduleLocation) private readonly locationRepository: Repository<ScheduleLocation>,
+    @InjectRepository(Schedule)
+    private readonly scheduleRepository: Repository<Schedule>,
+    @InjectRepository(ScheduleInfo)
+    private readonly infoRepository: Repository<ScheduleInfo>,
+    @InjectRepository(ScheduleLists)
+    private readonly listsRepository: Repository<ScheduleLists>,
+    @InjectRepository(ScheduleLocation)
+    private readonly locationRepository: Repository<ScheduleLocation>,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
-    @InjectRepository(Friend) private readonly friendRepository: Repository<Friend>,
+    @InjectRepository(Friend)
+    private readonly friendRepository: Repository<Friend>,
+    private readonly notificationService: NotificationService,
   ) {}
 
   async checkAuth(userId: string, scheduleId: number) {
@@ -41,9 +67,11 @@ export class ScheduleService {
       throw new NotFoundException('해당 일정을 찾을 수 없습니다.');
     }
 
-    const isAuthorized = schedule.user.id === userId || schedule.friends.some(
-      (friend) => friend.friendId === userId || friend.userId === userId,
-    );
+    const isAuthorized =
+      schedule.user.id === userId ||
+      schedule.friends.some(
+        (friend) => friend.friendId === userId || friend.userId === userId,
+      );
 
     if (!isAuthorized) {
       throw new UnauthorizedException('수정 권한이 없습니다.');
@@ -70,29 +98,37 @@ export class ScheduleService {
 
     // const period = `${startDto.date.toISOString().split('T')[0]}~${arriveDto.date.toISOString().split('T')[0]}`;
     const period = `${startDate.toISOString().split('T')[0]}~${arriveDate.toISOString().split('T')[0]}`;
-    const schedule = this.scheduleRepository.create({ ...scheduleDto, period: period, user: { id: userId } });
+    const schedule = this.scheduleRepository.create({
+      ...scheduleDto,
+      period: period,
+      user: { id: userId },
+    });
     const savedSchedule = await this.scheduleRepository.save(schedule);
 
     const startInfo = this.infoRepository.create({
-       ...startDto, schedule: savedSchedule });
+      ...startDto,
+      schedule: savedSchedule,
+    });
     const arriveInfo = this.infoRepository.create({
-       ...arriveDto, schedule: savedSchedule });
+      ...arriveDto,
+      schedule: savedSchedule,
+    });
     await this.infoRepository.save([startInfo, arriveInfo]);
 
-    if(bucketDto && bucketDto.length > 0) {
+    if (bucketDto && bucketDto.length > 0) {
       const bucketList = bucketDto.map((bucket) =>
         this.listsRepository.create({ ...bucket, schedule: savedSchedule }),
       );
       await this.listsRepository.save(bucketList);
     }
-    if(checkDto && checkDto.length > 0) {
+    if (checkDto && checkDto.length > 0) {
       const checkList = checkDto.map((check) =>
         this.listsRepository.create({ ...check, schedule: savedSchedule }),
       );
       await this.listsRepository.save(checkList);
     }
 
-    if(friendIds && friendIds.length > 0) {
+    if (friendIds && friendIds.length > 0) {
       const validFriends = await this.friendRepository.find({
         where: [
           { userId, friendId: In(friendIds), status: 'accepted' },
@@ -101,7 +137,9 @@ export class ScheduleService {
         relations: ['user', 'friend'],
       });
       if (validFriends.length !== friendIds.length) {
-        throw new UnauthorizedException('유효하지 않은 친구가 포함되어 있습니다.');
+        throw new UnauthorizedException(
+          '유효하지 않은 친구가 포함되어 있습니다.',
+        );
       }
       savedSchedule.friends = validFriends;
       await this.scheduleRepository.save(savedSchedule);
@@ -116,29 +154,36 @@ export class ScheduleService {
       throw new UnauthorizedException('유효하지 않은 사용자 입니다.');
     }
     const schedules = await this.scheduleRepository
-    .createQueryBuilder('schedule')
-    .leftJoinAndSelect('schedule.friends', 'friend')
-    .leftJoin('user', 'friendUser', 'friend.friendId = friendUser.id OR friend.userId = friendUser.id')
-    .leftJoinAndSelect('schedule.user', 'user')
-    .leftJoinAndSelect('schedule.locations', 'location')
-    .select([
-      'schedule.id as id',
-      'schedule.title as title',
-      'schedule.period as period',
-      'location.id as locationId',
-      'location.location as locationL',
-      'friend.id as friendId',
-      'friendUser.id as friendUserId',
-      'friendUser.name as friendName',
-      'schedule.review as review',
-      'schedule.image as image',
-      'user.id as userid',
-      'user.name as userName',
-    ])
-    // .where('schedule.userId = :userId', { userId })
-    .where('(schedule.userId = :userId OR friend.friendId = :userId OR friend.userId = :userId)', { userId })
-    .orderBy('schedule.createdAt', 'DESC')
-    .getRawMany();
+      .createQueryBuilder('schedule')
+      .leftJoinAndSelect('schedule.friends', 'friend')
+      .leftJoin(
+        'user',
+        'friendUser',
+        'friend.friendId = friendUser.id OR friend.userId = friendUser.id',
+      )
+      .leftJoinAndSelect('schedule.user', 'user')
+      .leftJoinAndSelect('schedule.locations', 'location')
+      .select([
+        'schedule.id as id',
+        'schedule.title as title',
+        'schedule.period as period',
+        'location.id as locationId',
+        'location.location as locationL',
+        'friend.id as friendId',
+        'friendUser.id as friendUserId',
+        'friendUser.name as friendName',
+        'schedule.review as review',
+        'schedule.image as image',
+        'user.id as userid',
+        'user.name as userName',
+      ])
+      // .where('schedule.userId = :userId', { userId })
+      .where(
+        '(schedule.userId = :userId OR friend.friendId = :userId OR friend.userId = :userId)',
+        { userId },
+      )
+      .orderBy('schedule.createdAt', 'DESC')
+      .getRawMany();
 
     const uniqueSchedules = schedules.reduce((acc, schedule) => {
       const existingSchedule = acc.find((item) => item.id === schedule.id);
@@ -159,9 +204,14 @@ export class ScheduleService {
 
     uniqueSchedules.forEach((schedule) => {
       schedule.friends = schedules
-        .filter((row) => row.id === schedule.id && row.friendUserId !== schedule.user.id)
+        .filter(
+          (row) =>
+            row.id === schedule.id && row.friendUserId !== schedule.user.id,
+        )
         .reduce((acc, row) => {
-          const isDuplicate = acc.find((friend) => friend.userId === row.friendUserId);
+          const isDuplicate = acc.find(
+            (friend) => friend.userId === row.friendUserId,
+          );
           if (!isDuplicate) {
             acc.push({
               id: row.friendId,
@@ -172,7 +222,7 @@ export class ScheduleService {
           return acc;
         }, []);
 
-        schedule.locations = schedules
+      schedule.locations = schedules
         .filter((row) => row.id === schedule.id && row.locationId !== null)
         .reduce((acc, row) => {
           const isDuplicate = acc.find((loc) => loc.id === row.locationId);
@@ -208,63 +258,69 @@ export class ScheduleService {
     }
 
     const schedule = await this.scheduleRepository
-    .createQueryBuilder('schedule')
-    .leftJoinAndSelect('schedule.user', 'user')
-    .select([
-      'schedule.id as id',
-      'schedule.title as title',
-      'schedule.period as period',
-      'schedule.review as review',
-      'schedule.image as image',
-      'user.id as userid',
-      'user.name as userName',
-    ])
-    .where('schedule.id = :scheduleId', { scheduleId })
-    .getRawOne();
+      .createQueryBuilder('schedule')
+      .leftJoinAndSelect('schedule.user', 'user')
+      .select([
+        'schedule.id as id',
+        'schedule.title as title',
+        'schedule.period as period',
+        'schedule.review as review',
+        'schedule.image as image',
+        'user.id as userid',
+        'user.name as userName',
+      ])
+      .where('schedule.id = :scheduleId', { scheduleId })
+      .getRawOne();
 
     if (!schedule) {
       throw new NotFoundException('해당 일정을 찾을 수 없습니다.');
     }
 
     const startInfo = await this.infoRepository.findOne({
-      where: { type: 'start', schedule: { id: scheduleId } }
+      where: { type: 'start', schedule: { id: scheduleId } },
     });
     const arriveInfo = await this.infoRepository.findOne({
-      where: { type: 'arrive', schedule: { id: scheduleId } }
+      where: { type: 'arrive', schedule: { id: scheduleId } },
     });
     if (!startInfo || !arriveInfo) {
-      throw new NotFoundException('해당 일정의 출발 또는 도착 정보를 찾을 수 없습니다.')
+      throw new NotFoundException(
+        '해당 일정의 출발 또는 도착 정보를 찾을 수 없습니다.',
+      );
     }
-    
+
     const bucketList = await this.listsRepository.find({
-      where: { type: 'bucket', schedule: { id: scheduleId } }
+      where: { type: 'bucket', schedule: { id: scheduleId } },
     });
     const checkList = await this.listsRepository.find({
-      where: { type: 'check', schedule: { id: scheduleId } }
+      where: { type: 'check', schedule: { id: scheduleId } },
     });
     const locations = await this.locationRepository.find({
-      where: { schedule: { id: scheduleId } }
+      where: { schedule: { id: scheduleId } },
     });
 
     const friends = await this.scheduleRepository
-    .createQueryBuilder('schedule')
-    .leftJoin('schedule.friends', 'friend')
-    .leftJoin('user', 'friendUser', 'friend.friendId = friendUser.id OR friend.userId = friendUser.id')
-    .select([
-      'friend.id as friendId',
-      'friendUser.id as friendUserId',
-      'friendUser.name as friendName',
-    ])
-    .where('schedule.id = :scheduleId', { scheduleId })
-    .getRawMany();
+      .createQueryBuilder('schedule')
+      .leftJoin('schedule.friends', 'friend')
+      .leftJoin(
+        'user',
+        'friendUser',
+        'friend.friendId = friendUser.id OR friend.userId = friendUser.id',
+      )
+      .select([
+        'friend.id as friendId',
+        'friendUser.id as friendUserId',
+        'friendUser.name as friendName',
+      ])
+      .where('schedule.id = :scheduleId', { scheduleId })
+      .getRawMany();
 
     const friendList = friends
-    .filter((row) => row.friendUserId !== schedule.userid)
-    .map((row) => ({
-      id: row.friendId,
-      userId: row.friendUserId,
-      name: row.friendName,
-    }));
+      .filter((row) => row.friendUserId !== schedule.userid)
+      .map((row) => ({
+        id: row.friendId,
+        userId: row.friendUserId,
+        name: row.friendName,
+      }));
 
     return {
       id: schedule.id,
@@ -276,7 +332,12 @@ export class ScheduleService {
         id: schedule.userid,
         name: schedule.userName,
       },
-      startInfo, arriveInfo, bucketList, checkList, locations, friendList
+      startInfo,
+      arriveInfo,
+      bucketList,
+      checkList,
+      locations,
+      friendList,
     };
   }
 
@@ -295,24 +356,36 @@ export class ScheduleService {
     const arriveDate = new Date(arriveDto.date);
     const period = `${startDate.toISOString().split('T')[0]}~${arriveDate.toISOString().split('T')[0]}`;
 
-    const updateSchedule = await this.scheduleRepository.update(scheduleId, { ...scheduleDto, period: period, ...reviewDto });
+    const updateSchedule = await this.scheduleRepository.update(scheduleId, {
+      ...scheduleDto,
+      period: period,
+      ...reviewDto,
+    });
     const updateScheduleStart = await this.infoRepository.update(
-      { schedule: schedule, type: 'start' }, { ...startDto }
+      { schedule: schedule, type: 'start' },
+      { ...startDto },
     );
     const updateScheduleArrive = await this.infoRepository.update(
-      { schedule: schedule, type: 'arrive' }, { ...arriveDto }
+      { schedule: schedule, type: 'arrive' },
+      { ...arriveDto },
     );
 
     if (file) {
-      const uuidFile = `${uuidv6()}-${file.originalname}`
+      const uuidFile = `${uuidv6()}-${file.originalname}`;
       const imagePath = `/upload/schedule/${uuidFile}`;
       if (schedule.image) {
-        const deleteImagePath = path.join(__dirname, '..', '..', 'public', schedule.image);
+        const deleteImagePath = path.join(
+          __dirname,
+          '..',
+          '..',
+          'public',
+          schedule.image,
+        );
         try {
           if (fs.existsSync(deleteImagePath)) {
             await fs.promises.unlink(deleteImagePath);
           }
-        } catch(e) {
+        } catch (e) {
           console.error('이미지 삭제 중 오류 발생: ', e.message);
         }
       }
@@ -320,7 +393,12 @@ export class ScheduleService {
       await this.scheduleRepository.save(schedule);
     }
 
-    return { scheduleId: schedule.id, updateSchedule, updateScheduleStart, updateScheduleArrive };
+    return {
+      scheduleId: schedule.id,
+      updateSchedule,
+      updateScheduleStart,
+      updateScheduleArrive,
+    };
   }
 
   async addBucket(
@@ -330,10 +408,15 @@ export class ScheduleService {
   ) {
     // dto 바꾸기 싫어잉
     if (bucketDto.type !== 'bucket') {
-      throw new BadRequestException('잘못된 타입 요청입니다. type값이 bucket인지 확인해주세요.');
+      throw new BadRequestException(
+        '잘못된 타입 요청입니다. type값이 bucket인지 확인해주세요.',
+      );
     }
     const schedule = await this.checkAuth(userId, scheduleId);
-    const bucket = this.listsRepository.create({ ...bucketDto, schedule: schedule });
+    const bucket = this.listsRepository.create({
+      ...bucketDto,
+      schedule: schedule,
+    });
     return this.listsRepository.save(bucket);
   }
 
@@ -344,10 +427,15 @@ export class ScheduleService {
   ) {
     // dto 바꾸기 싫어잉
     if (checkDto.type !== 'check') {
-      throw new BadRequestException('잘못된 타입 요청입니다. type값이 check인지 확인해주세요.');
+      throw new BadRequestException(
+        '잘못된 타입 요청입니다. type값이 check인지 확인해주세요.',
+      );
     }
     const schedule = await this.checkAuth(userId, scheduleId);
-    const check = this.listsRepository.create({ ...checkDto, schedule: schedule });
+    const check = this.listsRepository.create({
+      ...checkDto,
+      schedule: schedule,
+    });
     return this.listsRepository.save(check);
   }
 
@@ -359,42 +447,38 @@ export class ScheduleService {
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
     const list = await this.listsRepository.findOne({
-      where: { id: listsId }
+      where: { id: listsId },
     });
     if (!list) {
       throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
     }
     await this.listsRepository.update(listsId, { ...listsDto });
-    const updatedLists = await this.listsRepository.findOne({ where: { id: listsId } });
+    const updatedLists = await this.listsRepository.findOne({
+      where: { id: listsId },
+    });
     return { updatedLists };
   }
 
-  async checkedList(
-    listsId: number,
-    scheduleId: number,
-    userId: string,
-  ) {
+  async checkedList(listsId: number, scheduleId: number, userId: string) {
     const schedule = await this.checkAuth(userId, scheduleId);
     const list = await this.listsRepository.findOne({
-      where: { id: listsId }
+      where: { id: listsId },
     });
     if (!list) {
       throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
     }
     const changChecked = !list.checked;
     await this.listsRepository.update(listsId, { checked: changChecked });
-    const updatedLists = await this.listsRepository.findOne({ where: { id: listsId } });
+    const updatedLists = await this.listsRepository.findOne({
+      where: { id: listsId },
+    });
     return { checked: updatedLists.checked };
   }
 
-  async deleteList(
-    listsId: number,
-    scheduleId: number,
-    userId: string,
-  ) {
+  async deleteList(listsId: number, scheduleId: number, userId: string) {
     await this.checkAuth(userId, scheduleId);
     const list = await this.listsRepository.findOne({
-      where: { id: listsId }
+      where: { id: listsId },
     });
     if (!list) {
       throw new NotFoundException('해당 리스트를 찾을 수 없습니다.');
@@ -409,18 +493,17 @@ export class ScheduleService {
     locationDto: CreateScheduleLocationDto,
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
-    const location = this.locationRepository.create({ ...locationDto, schedule: schedule });
+    const location = this.locationRepository.create({
+      ...locationDto,
+      schedule: schedule,
+    });
     return this.locationRepository.save(location);
   }
 
-  async deleteLocation(
-    scheduleId: number,
-    locationId: number,
-    userId: string,
-  ) {
+  async deleteLocation(scheduleId: number, locationId: number, userId: string) {
     await this.checkAuth(userId, scheduleId);
     const location = await this.locationRepository.findOne({
-      where: { id: locationId }
+      where: { id: locationId },
     });
     if (!location) {
       throw new NotFoundException('해당 장소를 찾을 수 없습니다.');
@@ -443,7 +526,9 @@ export class ScheduleService {
       relations: ['user', 'friend'],
     });
     if (validFriends.length !== friendIds.length) {
-      throw new UnauthorizedException('유효하지 않은 친구가 포함되어 있습니다.');
+      throw new UnauthorizedException(
+        '유효하지 않은 친구가 포함되어 있습니다.',
+      );
     }
     const alreadyInvited = schedule.friends.map((friend) => friend.id);
     const newFriends = validFriends.filter(
@@ -456,14 +541,27 @@ export class ScheduleService {
     await this.scheduleRepository.save(schedule);
 
     const addFriends = newFriends.map((friend) => {
-      const friendId = friend.userId === userId ? friend.friendId : friend.userId;
+      const friendId =
+        friend.userId === userId ? friend.friendId : friend.userId;
       const friendName =
-        friend.userId === userId
-          ? friend.friend?.name
-          : friend.user?.name;
-  
+        friend.userId === userId ? friend.friend?.name : friend.user?.name;
+
       return { friendId: friendId, friendName: friendName };
     });
+
+    for (const friend of newFriends) {
+      const friendId =
+        friend.userId === userId ? friend.friendId : friend.userId;
+      const friendName =
+        friend.userId === userId ? friend.friend?.name : friend.user?.name;
+
+      await this.notificationService.createAndSendNotification({
+        userId: friendId,
+        message: `${friendName}님이 일정 '${schedule.title}'에 초대되었습니다.`,
+        type: NotificationType.SCHEDULE_INVITE,
+        senderName: schedule.user.name,
+      });
+    }
 
     return { addFriends };
   }
@@ -474,7 +572,7 @@ export class ScheduleService {
     friendId: string,
   ) {
     const schedule = await this.scheduleRepository.findOne({
-      where: { id: scheduleId},
+      where: { id: scheduleId },
       relations: ['friends', 'user'],
     });
     if (!schedule) {
@@ -496,7 +594,9 @@ export class ScheduleService {
     );
     await this.scheduleRepository.save(schedule);
 
-    const deletedFriend = await this.userRepository.findOne({ where: { id: friendId } });
+    const deletedFriend = await this.userRepository.findOne({
+      where: { id: friendId },
+    });
     return { friendId: deletedFriend.id, friendName: deletedFriend.name };
   }
 
