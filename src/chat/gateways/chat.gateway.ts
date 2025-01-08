@@ -14,7 +14,12 @@ import { WsAuthGuard } from '../guards/WsAuthGuard';
 import { UseGuards } from '@nestjs/common';
 import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 
-@WebSocketGateway({ namespace: '/chat', cors: true })
+@WebSocketGateway({
+  namespace: '/chat',
+  cors: {
+    origin: ['http://localhost:3000', 'https://kdt-react-node-1-team02.elicecoding.com']
+  }
+})
 @UseGuards(WsAuthGuard)
 export class ChatGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
