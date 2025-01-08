@@ -3,11 +3,13 @@ import { AppModule } from '@root/app.module';
 import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { CustomLoggerService } from './common/logger.service';
+import { AllExceptionsFilter } from './common/exception.filter';
 
 async function bootstrap() {
   
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3000;
@@ -22,10 +24,27 @@ async function bootstrap() {
     credentials: true,
   });
 
+  app.useStaticAssets('upload', {
+    prefix: '/upload/',
+  });
+
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
-  app.useLogger(app.get(CustomLoggerService));
+  const logger = app.get(CustomLoggerService);
+  app.useGlobalFilters(new AllExceptionsFilter(logger));
+
+  process.on('uncaughtException', (error) => {
+    console.error('Uncaught Exception:', error);
+    const logger = new CustomLoggerService();
+    logger.error('Uncaught Exception', error.stack);
+  });
+
+  process.on('unhandledRejection', (reason: any) => {
+    console.error('Unhandled Rejection:', reason);
+    const logger = new CustomLoggerService();
+    logger.error('Unhandled Rejection', reason);
+  });
 
   const config = new DocumentBuilder()
     .setTitle('Dogaja API')

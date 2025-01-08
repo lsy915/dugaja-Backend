@@ -1,37 +1,18 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Schedule } from './entity/schedule.entity';
-import { In, Repository } from 'typeorm';
-import { ScheduleInfo } from './entity/schedule_info.entity';
-import { ScheduleLists } from './entity/schedule_lists.entity';
-import { User } from '@root/user/entities/user.entity';
-import { Friend } from '@root/friend/entities/friend.entity';
-import {
-  CreateScheduleDto,
-  ScheduleReviewDto,
-  UpdateScheduleDto,
-} from './dto/schedule.dto';
-import {
-  CreateScheduleArriveDto,
-  CreateScheduleStartDto,
-  UpdateScheduleArriveDto,
-  UpdateScheduleStartDto,
-} from './dto/schedule_info.dto';
-import {
-  CreateScheduleBucketDto,
-  CreateScheduleCheckDto,
-  UpdateScheduleListsDto,
-} from './dto/schedule_lists.dto';
-import * as path from 'path';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Schedule } from "./entity/schedule.entity";
+import { In, Repository } from "typeorm";
+import { ScheduleInfo } from "./entity/schedule_info.entity";
+import { ScheduleLists } from "./entity/schedule_lists.entity";
+import { User } from "@root/user/entities/user.entity";
+import { Friend } from "@root/friend/entities/friend.entity";
+import { CreateScheduleDto, ScheduleImageDto, ScheduleReviewDto, UpdateScheduleDto } from "./dto/schedule.dto";
+import { CreateScheduleArriveDto, CreateScheduleStartDto, UpdateScheduleArriveDto, UpdateScheduleStartDto } from "./dto/schedule_info.dto";
+import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto } from "./dto/schedule_lists.dto";
+import * as path from "path";
 import * as fs from 'fs';
-import { v6 as uuidv6 } from 'uuid';
-import { CreateScheduleLocationDto } from './dto/schedule_location.dto';
-import { ScheduleLocation } from './entity/schedule_location.entity';
+import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
+import { ScheduleLocation } from "./entity/schedule_location.entity";
 import { NotificationType } from '@root/notification/entities/notification.entity';
 import { NotificationService } from '@root/notification/notification.service';
 
@@ -348,7 +329,8 @@ export class ScheduleService {
     startDto: UpdateScheduleStartDto,
     arriveDto: UpdateScheduleArriveDto,
     reviewDto?: ScheduleReviewDto,
-    file?: Express.Multer.File,
+    bucketDto?: CreateScheduleBucketDto[],
+    checkDto?: CreateScheduleCheckDto[],
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
 
@@ -370,27 +352,64 @@ export class ScheduleService {
       { ...arriveDto },
     );
 
-    if (file) {
-      const uuidFile = `${uuidv6()}-${file.originalname}`;
-      const imagePath = `/upload/schedule/${uuidFile}`;
-      if (schedule.image) {
-        const deleteImagePath = path.join(
-          __dirname,
-          '..',
-          '..',
-          'public',
-          schedule.image,
+    if (bucketDto && bucketDto.length > 0) {
+      const existingBucket = await this.listsRepository.find({
+        where: { schedule: { id: scheduleId }, type: 'bucket' },
+      });
+      const buckets = bucketDto.filter(
+        (bucket) =>
+          !existingBucket.some((existing) => existing.content === bucket.content),
+      );
+
+      if (buckets.length > 0) {
+        const bucketList = buckets.map((bucket) =>
+        this.listsRepository.create({ ...bucket, schedule: schedule }),
         );
-        try {
-          if (fs.existsSync(deleteImagePath)) {
-            await fs.promises.unlink(deleteImagePath);
-          }
-        } catch (e) {
-          console.error('이미지 삭제 중 오류 발생: ', e.message);
-        }
+        await this.listsRepository.save(bucketList);
       }
-      schedule.image = imagePath;
-      await this.scheduleRepository.save(schedule);
+
+      const DeleteBucket = existingBucket
+      .filter((existing) => !bucketDto.some((bucket) => bucket.content === existing.content))
+      .map((bucket) => bucket.id);
+
+      if (DeleteBucket.length > 0) {
+        await this.listsRepository.delete(DeleteBucket);
+      }
+    } else {
+      await this.listsRepository.delete({
+        schedule: { id: scheduleId },
+        type: 'bucket',
+      });
+    }
+
+    if (checkDto && checkDto.length > 0) {
+      const existingCheck = await this.listsRepository.find({
+        where: { schedule: { id: scheduleId }, type: 'check' },
+      });
+      const checks = checkDto.filter(
+        (check) =>
+          !existingCheck.some((existing) => existing.content === check.content),
+      );
+
+      if (checks.length > 0) {
+        const checkList = checks.map((check) =>
+        this.listsRepository.create({ ...check, schedule: schedule }),
+        );
+        await this.listsRepository.save(checkList);
+      }
+
+      const DeleteCheck = existingCheck
+      .filter((existing) => !checkDto.some((check) => check.content === existing.content))
+      .map((check) => check.id);
+
+      if (DeleteCheck.length > 0) {
+        await this.listsRepository.delete(DeleteCheck);
+      }
+    } else {
+      await this.listsRepository.delete({
+        schedule: { id: scheduleId },
+        type: 'check',
+      });
     }
 
     return {
@@ -399,6 +418,29 @@ export class ScheduleService {
       updateScheduleStart,
       updateScheduleArrive,
     };
+  }
+
+  async uploadScheduleImage(
+    scheduleId: number,
+    userId: string,
+    image: Express.Multer.File,
+  ) {
+    const schedule = await this.checkAuth(userId, scheduleId);
+
+    if (schedule.image) {
+      const deleteImagePath = path.join(__dirname, '..', '..', schedule.image);
+      try {
+        if (fs.existsSync(deleteImagePath)) {
+          await fs.promises.unlink(deleteImagePath);
+        }
+      } catch(e) {
+        throw new BadRequestException('이미지가 존재하지 않습니다.');
+      }
+    }
+    const imagePath = `/upload/schedule/${image.filename}`;
+    
+    const result = await this.scheduleRepository.update(scheduleId, {image: imagePath});
+    return result;
   }
 
   async addBucket(
@@ -493,10 +535,14 @@ export class ScheduleService {
     locationDto: CreateScheduleLocationDto,
   ) {
     const schedule = await this.checkAuth(userId, scheduleId);
-    const location = this.locationRepository.create({
-      ...locationDto,
-      schedule: schedule,
+    
+    const duplicated = await this.locationRepository.findOne({
+      where: { address: locationDto.address, schedule: { id: scheduleId } }
     });
+    if (duplicated) {
+      throw new BadRequestException('이미 존재하는 항목입니다.');
+    }
+    const location = this.locationRepository.create({ ...locationDto, schedule: schedule });
     return this.locationRepository.save(location);
   }
 
