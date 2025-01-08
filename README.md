@@ -9,6 +9,9 @@
 
 **DB : MYSQL**
 
+**ERD**
+ - https://lucid.app/lucidchart/5d81eaf5-e726-4ac9-a54a-a8dec63bbd44/edit?viewport_loc=-82%2C91%2C2742%2C1343%2C0_0&invitationId=inv_48398812-5a4f-49c5-8fcb-9fdac0b196bc
+
 **OPEN SWAGGER /api-docs**   
 - http://localhost:<PORT>/api-docs
 - http://localhost:3000/api-docs
