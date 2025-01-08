@@ -124,6 +124,20 @@ export class ScheduleService {
       }
       savedSchedule.friends = validFriends;
       await this.scheduleRepository.save(savedSchedule);
+
+      for (const friend of validFriends) {
+        const friendId =
+          friend.userId === userId ? friend.friendId : friend.userId;
+        const friendName =
+          friend.userId === userId ? friend.friend?.name : friend.user?.name;
+  
+        await this.notificationService.createAndSendNotification({
+          userId: friendId,
+          message: `${friendName}님이 일정 '${schedule.title}'에 초대되었습니다.`,
+          type: NotificationType.SCHEDULE_INVITE,
+          senderName: user.name,
+        });
+      }
     }
 
     return { scheduleId: savedSchedule.id };
