@@ -41,8 +41,19 @@ export class BookmarkService {
   }
 
   async deleteBookmark(bookmarkId: number, userId: string) {
+    /*
     const bookmark = await this.findByBookmarkId(bookmarkId, userId);
     return this.bookmarkRepository.remove(bookmark);
-    // return this.bookmarkRepository.softRemove(bookmark); // 찜 목록에서는 필요없을듯?
+    */
+
+    const bookmark = await this.bookmarkRepository.delete({
+      id: bookmarkId,
+      user: { id: userId },
+    });
+
+    if (bookmark.affected === 0) {
+      throw new NotFoundException('해당 찜 목록을 찾을 수 없습니다.');
+    }
+    return bookmark;
   }
 }

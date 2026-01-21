@@ -77,7 +77,6 @@ export class ScheduleService {
     const startDate = new Date(startDto.date);
     const arriveDate = new Date(arriveDto.date);
 
-    // const period = `${startDto.date.toISOString().split('T')[0]}~${arriveDto.date.toISOString().split('T')[0]}`;
     const period = `${startDate.toISOString().split('T')[0]}~${arriveDate.toISOString().split('T')[0]}`;
     const schedule = this.scheduleRepository.create({
       ...scheduleDto,
@@ -338,7 +337,6 @@ export class ScheduleService {
 
   async updateSchedule(
     scheduleId: number,
-    userId: string,
     scheduleDto: UpdateScheduleDto,
     startDto: UpdateScheduleStartDto,
     arriveDto: UpdateScheduleArriveDto,
@@ -346,8 +344,6 @@ export class ScheduleService {
     bucketDto?: CreateScheduleBucketDto[],
     checkDto?: CreateScheduleCheckDto[],
   ) {
-    const schedule = await this.checkAuth(userId, scheduleId);
-
     const startDate = new Date(startDto.date);
     const arriveDate = new Date(arriveDto.date);
     const period = `${startDate.toISOString().split('T')[0]}~${arriveDate.toISOString().split('T')[0]}`;
@@ -358,11 +354,11 @@ export class ScheduleService {
       ...reviewDto,
     });
     const updateScheduleStart = await this.infoRepository.update(
-      { schedule: schedule, type: 'start' },
+      { schedule: { id: scheduleId }, type: 'start' },
       { ...startDto },
     );
     const updateScheduleArrive = await this.infoRepository.update(
-      { schedule: schedule, type: 'arrive' },
+      { schedule: { id: scheduleId }, type: 'arrive' },
       { ...arriveDto },
     );
 
@@ -377,7 +373,7 @@ export class ScheduleService {
 
       if (buckets.length > 0) {
         const bucketList = buckets.map((bucket) =>
-        this.listsRepository.create({ ...bucket, schedule: schedule }),
+        this.listsRepository.create({ ...bucket, schedule: { id: scheduleId } }),
         );
         await this.listsRepository.save(bucketList);
       }
@@ -407,7 +403,7 @@ export class ScheduleService {
 
       if (checks.length > 0) {
         const checkList = checks.map((check) =>
-        this.listsRepository.create({ ...check, schedule: schedule }),
+        this.listsRepository.create({ ...check, schedule: { id: scheduleId } }),
         );
         await this.listsRepository.save(checkList);
       }
@@ -427,7 +423,7 @@ export class ScheduleService {
     }
 
     return {
-      scheduleId: schedule.id,
+      scheduleId: scheduleId,
       updateSchedule,
       updateScheduleStart,
       updateScheduleArrive,
@@ -436,10 +432,9 @@ export class ScheduleService {
 
   async uploadScheduleImage(
     scheduleId: number,
-    userId: string,
     image: Express.Multer.File,
   ) {
-    const schedule = await this.checkAuth(userId, scheduleId);
+    const schedule = await this.scheduleRepository.findOne({where: {id: scheduleId}})
 
     if (schedule.image) {
       const deleteImagePath = path.join(__dirname, '..', '..', schedule.image);
@@ -459,38 +454,32 @@ export class ScheduleService {
 
   async addBucket(
     scheduleId: number,
-    userId: string,
     bucketDto: CreateScheduleBucketDto,
   ) {
-    // dto 바꾸기 싫어잉
     if (bucketDto.type !== 'bucket') {
       throw new BadRequestException(
         '잘못된 타입 요청입니다. type값이 bucket인지 확인해주세요.',
       );
     }
-    const schedule = await this.checkAuth(userId, scheduleId);
     const bucket = this.listsRepository.create({
       ...bucketDto,
-      schedule: schedule,
+      schedule: { id: scheduleId },
     });
     return this.listsRepository.save(bucket);
   }
 
   async addCheck(
     scheduleId: number,
-    userId: string,
     checkDto: CreateScheduleCheckDto,
   ) {
-    // dto 바꾸기 싫어잉
     if (checkDto.type !== 'check') {
       throw new BadRequestException(
         '잘못된 타입 요청입니다. type값이 check인지 확인해주세요.',
       );
     }
-    const schedule = await this.checkAuth(userId, scheduleId);
     const check = this.listsRepository.create({
       ...checkDto,
-      schedule: schedule,
+      schedule: { id: scheduleId },
     });
     return this.listsRepository.save(check);
   }
@@ -498,10 +487,8 @@ export class ScheduleService {
   async updateLists(
     listsId: number,
     scheduleId: number,
-    userId: string,
     listsDto: UpdateScheduleListsDto,
   ) {
-    const schedule = await this.checkAuth(userId, scheduleId);
     const list = await this.listsRepository.findOne({
       where: { id: listsId },
     });

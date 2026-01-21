@@ -13,6 +13,7 @@ import { MulterModule } from "@nestjs/platform-express";
 import { diskStorage } from "multer";
 import { v6 as uuidv6 } from 'uuid';
 import { NotificationModule } from '@root/notification/notification.module';
+import { ScheduleGuard } from "./guard/schedule.guard";
 
 @Module({
   imports: [
@@ -31,6 +32,6 @@ import { NotificationModule } from '@root/notification/notification.module';
     NotificationModule,
   ],
   controllers: [ScheduleController],
-  providers: [ScheduleService],
+  providers: [ScheduleService, ScheduleGuard],
 })
 export class ScheduleModule {}

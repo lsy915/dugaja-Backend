@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Request, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ScheduleService } from "./schedule.service";
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, getSchemaPath } from "@nestjs/swagger";
 import { JwtAuthGuard } from "@root/auth/guards/jwt-auth.guard";
@@ -10,6 +10,7 @@ import { CreateScheduleBucketDto, CreateScheduleCheckDto, UpdateScheduleListsDto
 import { AddFriendsInScheduleDto, ScheduleImageDto } from "./dto/schedule.dto";
 import { CreateScheduleLocationDto } from "./dto/schedule_location.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
+import { ScheduleGuard } from "./guard/schedule.guard";
 
 @ApiTags('Schedule')
 @UseGuards(JwtAuthGuard)
@@ -96,16 +97,16 @@ export class ScheduleController {
     description: '해당 일정을 찾을 수 없습니다.',
     type: ScheduleNotFoundResponse,
   })
+  @UseGuards(ScheduleGuard)
   @Put(':id')
   async updateSchedule(
     @Param('id') scheduleId: number,
-    @User() user: JwtPayload,
+    @Request() req,
     @Body() dto: UpdateScheduleRequestDto,
   ) {
     const { scheduleDto, startDto, arriveDto, reviewDto, bucketDto, checkDto } = dto;
     const schedule = await this.scheduleService.updateSchedule(
-      scheduleId,
-      user.id,
+      req.schedule.id,
       scheduleDto,
       startDto,
       arriveDto,
@@ -138,15 +139,15 @@ export class ScheduleController {
     type: ScheduleImageDto,
   })
   @UseInterceptors(FileInterceptor('image'))
+  @UseGuards(ScheduleGuard)
   @Put(':scheduleId/image')
   async uploadScheduleImage(
     @Param('scheduleId') scheduleId: number,
-    @User() user: JwtPayload,
+    @Request() req,
     @UploadedFile() image: Express.Multer.File,
   ) {
     const schedule = await this.scheduleService.uploadScheduleImage(
-      scheduleId,
-      user.id,
+      req.schedule.id,
       image,
     )
     return { message: '이미지 업로드 성공', schedule };
@@ -168,13 +169,14 @@ export class ScheduleController {
     description: '해당 일정을 찾을 수 없습니다.',
     type: ScheduleNotFoundResponse,
   })
+  @UseGuards(ScheduleGuard)
   @Post(':id/bucket')
   async addBucket(
     @Param('id') scheduleId: number,
-    @User() user: JwtPayload,
     @Body() dto: CreateScheduleBucketDto,
+    @Request() req,
   ) {
-    const bucket = await this.scheduleService.addBucket(scheduleId, user.id, dto);
+    const bucket = await this.scheduleService.addBucket(req.schedule.id, dto);
     return { message: '버킷 리스트 생성 성공', bucket };
   }
 
@@ -194,13 +196,14 @@ export class ScheduleController {
     description: '해당 일정을 찾을 수 없습니다.',
     type: ScheduleNotFoundResponse,
   })
+  @UseGuards(ScheduleGuard)
   @Post(':id/check')
   async addCheck(
     @Param('id') scheduleId: number,
-    @User() user: JwtPayload,
+    @Request() req,
     @Body() dto: CreateScheduleCheckDto,
   ) {
-    const check = await this.scheduleService.addCheck(scheduleId, user.id, dto);
+    const check = await this.scheduleService.addCheck(req.schedule.id, dto);
     return { message: '체크 리스트 생성 성공', check };
   }
 
@@ -220,14 +223,15 @@ export class ScheduleController {
     description: '해당 일정을 찾을 수 없습니다.',
     type: ScheduleNotFoundResponse,
   })
+  @UseGuards(ScheduleGuard)
   @Put(':scheduleId/:listsId')
   async updateLists(
     @Param('scheduleId') scheduleId: number,
     @Param('listsId') listsId: number,
-    @User() user: JwtPayload,
+    @Request() req,
     @Body() dto: UpdateScheduleListsDto,
   ) {
-    const updatedLists = await this.scheduleService.updateLists(listsId, scheduleId, user.id, dto);
+    const updatedLists = await this.scheduleService.updateLists(listsId, req.schedule.id, dto);
     return { message: '리스트 수정 성공', updatedLists };
   }
 
